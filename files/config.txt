@@ -1,0 +1,42 @@
+# config.txt of the freebsd-rpi image: one file for every board.
+# The Raspberry Pi firmware applies a [section] only on the boards it
+# names; [all] ends a section.  Pi 3 B, Pi 4, Pi 400 and Zero 2 W start
+# u-boot with a device tree; the Pi 5 starts the UEFI firmware (ACPI).
+
+[all]
+arm_64bit=1
+
+[pi3]
+kernel=u-boot.bin
+device_tree_address=0x4000
+dtparam=audio=on,i2c_arm=on,spi=on
+dtoverlay=disable-bt
+
+[pi02]
+kernel=u-boot.bin
+device_tree_address=0x4000
+dtparam=audio=on,i2c_arm=on,spi=on
+dtoverlay=disable-bt
+
+[pi4]
+kernel=u-boot.bin
+device_tree_address=0x4000
+dtparam=audio=on,i2c_arm=on,spi=on
+dtoverlay=disable-bt
+# Switches the Wi-Fi pins at run time on the Pi 4; never on a Zero 2 W.
+dtoverlay=mmc
+hdmi_safe=1
+armstub=armstub8-gic.bin
+
+[pi5]
+armstub=RPI_EFI.fd
+device_tree_address=0x1f0000
+device_tree_end=0x210000
+framebuffer_depth=32
+disable_overscan=1
+usb_max_current_enable=1
+force_turbo=1
+enable_uart=1
+dtparam=uart0_console
+
+[all]

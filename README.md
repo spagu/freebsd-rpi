@@ -71,16 +71,20 @@ A first-boot and every-boot `rc.d` script reads the board model (`hw.fdt.model`,
 
 ## Build
 
-Planned, not written:
+Scripts written, host tests pass, not yet run on a FreeBSD host. Full instructions, the source of every part and the hosts needed: [docs/BUILD.md](docs/BUILD.md).
 
-One build per release from the table above; the release is a build parameter, not a copy of the scripts.
+```sh
+make fetch RELEASE=15.1      # pkgbase, rpi-firmware, u-boot, Pi 5 UEFI into cache/15.1
+make modules RELEASE=15.1    # driver modules against FreeBSD-src-sys 15.1 (arm64 host)
+make image RELEASE=15.1      # out/freebsd-rpi-15.1-1.img and its SHA-256 (root)
+make test lint               # host tests and shellcheck
+```
 
-1. Base system from FreeBSD's pkgbase repository for the release's ABI, installed into a staging root with `pkg --rootdir` (minimal set) [U: the set name on 15.1, again on 15.2 and 16.0].
-2. Modules built against the kernel source of the same release, on a Pi 5 or cross-built, and added as packages to that release's module repository.
-3. Firmware files from `sysutils/rpi-firmware`, `u-boot.bin` from `sysutils/u-boot-rpi-arm64`, `RPI_EFI.fd` for the Pi 5.
-4. `makefs` and `mkimg`: FAT partition, UFS root, MBR as the stock image uses.
+The image is assembled with `makefs` and `mkimg`, which are not architecture bound. CI runs cost minutes: images are built on a tag, not on every push.
 
-`makefs` and `mkimg` are not architecture bound, so the image can be assembled on any FreeBSD host. CI runs cost minutes: images are built on a tag, not on every push.
+## Releases
+
+None yet. Images will be published as GitHub Releases of this repository: `freebsd-rpi-<release>-<n>.img.xz` with its SHA-256.
 
 ## Related
 

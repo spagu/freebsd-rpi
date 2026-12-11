@@ -10,7 +10,9 @@
 #
 #   scripts/build-image.sh RELEASE [N]      N: build number (default 1)
 #
-# Environment: CACHE (default ./cache), WORK (./work), OUT (./out).
+# Environment: CACHE (default ./cache), WORK (./work), OUT (./out),
+# USB_DEVICE (off, serial, net, serialnet: Zero 2 W USB device mode, see
+# scripts/lib/usbdevice.sh; default off).
 # Runs on FreeBSD as root, any architecture (makefs and mkimg are not tied
 # to one); run fetch.sh and build-modules.sh for RELEASE first.
 set -eu
@@ -19,6 +21,7 @@ repo=$(cd "$here/.." && pwd)
 . "$here/lib/common.sh"
 . "$here/lib/release.sh"
 . "$here/lib/stage.sh"
+. "$here/lib/usbdevice.sh"
 # shellcheck source=components.conf
 . "$here/components.conf"
 
@@ -42,6 +45,7 @@ say "root file system"
 stageRoot "$work/root"
 say "FAT partition"
 stageBoot "$work/root" "$work/efi"
+usbDeviceStage "$work/root" "$work/efi" "${USB_DEVICE:-off}"
 
 say "file system images"
 makefs -t ffs -B little -o label=rootfs -o version=2 -o softupdates=1 \

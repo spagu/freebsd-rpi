@@ -69,6 +69,18 @@ A first-boot and every-boot `rc.d` script reads the board model (`hw.fdt.model`,
 | Pi 4, Pi 400 | `cywfm`, `ng_h4` Bluetooth, `vchiq` + `bcm2835_audio`, `rpitemp`, `rpipower` |
 | Zero 2 W, Pi 3 B | `cywfm`, `ng_h4` Bluetooth, `rpitemp`, `rpipower`; sound on the Pi 3 B |
 
+## Zero 2 W USB device mode (option)
+
+The data micro-USB port of the Zero 2 W can act as a USB device, so the board shows up as a serial port or a network card on a host, with no serial cable. Off by default; on with `make image USB_DEVICE=serial|net|serialnet`.
+
+| `USB_DEVICE` | `hw.usb.template` | Host sees | Zero 2 W side |
+| --- | --- | --- | --- |
+| `serial` | 3 (modem, CDC ACM) | a serial port | `getty` on `/dev/ttyU0` (umodem) |
+| `net` | 1 (CDC Ethernet) | a network card | `ue0`, 192.168.7.2/24 (if_cdce) |
+| `serialnet` | 8 (both) | both | both |
+
+The image gets `dtoverlay=dwc2,dr_mode=peripheral` in `[pi02]` of `config.txt` (firmware overlay `dwc2` **[R]** overlays README: `dr_mode` is `host`, `peripheral` or `otg`; the `.dtbo` sets `compatible = "brcm,bcm2835-usb"`, `status = "okay"` and the default `dr_mode = "otg"` **[M]** decoded from the file), `usb_template_load`, `hw.usb.template` and `umodem_load` / `if_cdce_load` in `loader.conf`, a `ttyU0` line in `/etc/ttys`, and `ifconfig_ue0` in `rc.conf`. In FreeBSD 15.1 `dwcotg` reads `dr_mode` from the device tree and `peripheral` selects device mode **[S]** (`dev/usb/controller/dwc_otg_fdt.c`); template numbers are the enum of `dev/usb/usb_ioctl.h` **[S]**; the device side attaches `umodem` (ucom, `ttyU`) and `if_cdce` to the template's interfaces **[S]**. Not tested on a board yet **[U]**: the test Zero 2 W has had no SD card since 2026-12-10, and no host was connected to its data port. In device mode the port is not a host port: a USB Wi-Fi or Ethernet adapter on it stops working. The Pi 4 USB-C port is the same controller in the same overlay **[U]**; it also carries the power, so it stays out of the image until measured.
+
 ## Build
 
 Scripts written, host tests pass, not yet run on a FreeBSD host. Full instructions, the source of every part and the hosts needed: [docs/BUILD.md](docs/BUILD.md).

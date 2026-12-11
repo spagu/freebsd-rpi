@@ -22,7 +22,7 @@ Tags: **[M]** measured on a board, **[S]** read in the FreeBSD 15.1 source tree,
 
 ## How one image can boot all boards
 
-All boards read `config.txt` from the first FAT partition. Its conditional sections (`[pi3]`, `[pi4]`, `[pi02]`, `[pi5]`) select per board [U: check the Raspberry Pi `config.txt` documentation for the filter names and that the Pi 5 firmware honours them].
+All boards read `config.txt` from the first FAT partition. Its conditional sections (`[pi3]`, `[pi4]`, `[pi02]`, `[pi5]`) select per board; the Pi 5 firmware honours them **[M]** (owner, on the test Pi 5).
 
 | Board | Firmware path | Hardware description | Then |
 | --- | --- | --- | --- |
@@ -33,8 +33,19 @@ From the loader on, every board runs the same kernel (GENERIC) and the same root
 
 Open points:
 
-- The licence terms of the Pi 5 UEFI firmware and of the Raspberry Pi firmware files allow redistribution in an image [U: read both licence files].
+- The licence terms of the Pi 5 UEFI firmware and of the Raspberry Pi firmware files allow redistribution in an image [U: read both licence files]; see the rule below.
 - `device_tree_address` differs between the stock image and the Pi 5 firmware; both must sit inside their sections [U].
+
+## Third-party files and licences
+
+Rule: no third-party file goes into the repository or the image without its description and the full text of its licence. A file copied in alone is a bug.
+
+For each component (Raspberry Pi firmware, `u-boot.bin`, the Pi 5 UEFI firmware, Wi-Fi and Bluetooth firmware, FreeBSD base):
+
+- `licences/<component>/LICENCE`: the licence text exactly as the upstream ships it;
+- an entry in `licences/README.md`: what the files are, the file names, the version or commit, where they come from (URL), the licence name, and the date taken.
+
+In the image the same directory is copied twice: to `/boot/efi/licences/` on the FAT partition, next to the firmware files, and to `/usr/share/doc/freebsd-rpi/licences/` on the root file system. The build fails when a file in the staging tree has no entry in `licences/README.md`, or an entry has no licence text.
 
 ## Driver loading
 

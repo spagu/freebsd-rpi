@@ -1,0 +1,67 @@
+#!/bin/sh
+# SPDX-License-Identifier: BSD-2-Clause
+#
+# Copyright (c) 2026 The freebsd-rpi authors
+#
+# /etc/rc of the lite image, run by init from the memory root.  No rc.d:
+# mount, load the board's modules, read the settings from the FAT partition
+# (/boot/efi/rpi-lite/), bring the network up, start sshd and ntpd.
+PATH=/rescue:/sbin:/bin:/usr/sbin:/usr/bin:/usr/local/sbin
+export PATH
+settingsDir=/boot/efi/rpi-lite
+
+# Defaults; the file settingsDir/lite.conf (sh syntax) may change them.
+hostName=rpi
+wlanDevice=cywfm0
+modulesAdd=
+modulesSkip=
+sshEnable=YES
+ntpEnable=YES
+
+# waitForFat: the label device appears when the card is probed; wait up to 15 s.
+waitForFat() {
+	n=0
+	while [ ! -e /dev/msdosfs/EFI ] && [ "$n" -lt 15 ]; do
+		sleep 1
+		n=$((n + 1))
+	done
+	[ -e /dev/msdosfs/EFI ]
+}
+
+mount -t tmpfs tmpfs /var
+mount -t tmpfs -o mode=1777 tmpfs /tmp
+mkdir -p /var/run /var/log /var/empty /var/db /var/tmp /var/ssh
+if waitForFat && mount -t msdosfs -o ro,noatime -m 0600 -M 0700 /dev/msdosfs/EFI /boot/efi; then
+	[ ! -r "$settingsDir/lite.conf" ] || . "$settingsDir/lite.conf"
+else
+	echo "rc: FAT partition not mounted, default settings"
+fi
+[ -z "$hostName" ] || hostname "$hostName"
+ifconfig lo0 inet 127.0.0.1 up
+
+# Board modules: the same sets as the full image (boards.sh).
+# shellcheck source=../rpi_boards.sh
+. /usr/local/share/freebsd-rpi/boards.sh
+modulesRun "$modulesAdd" "$modulesSkip"
+
+# Wi-Fi when wpa_supplicant.conf is on the FAT partition, DHCP everywhere.
+if [ -r "$settingsDir/wpa_supplicant.conf" ] && ifconfig wlan0 create wlandev "$wlanDevice" up 2> /dev/null; then
+	wpa_supplicant -B -i wlan0 -c "$settingsDir/wpa_supplicant.conf" -P /var/run/wpa.pid
+fi
+for ifName in $(ifconfig -l); do
+	case $ifName in lo* | wlan[1-9]* | bridge* | epair* | ng*) continue ;; esac
+	dhclient -b "$ifName"
+done
+
+if [ "$sshEnable" = YES ]; then
+	if [ -r "$settingsDir/ssh_host_ed25519_key" ]; then
+		cp "$settingsDir/ssh_host_ed25519_key" /var/ssh/
+		cp "$settingsDir/ssh_host_ed25519_key.pub" /var/ssh/
+	else
+		ssh-keygen -q -t ed25519 -N '' -f /var/ssh/ssh_host_ed25519_key
+	fi
+	chmod 600 /var/ssh/ssh_host_ed25519_key
+	/usr/sbin/sshd
+fi
+[ "$ntpEnable" != YES ] || ntpd -g -c /etc/ntp.conf -p /var/run/ntpd.pid
+echo "rc: lite image up, $(hostname)"

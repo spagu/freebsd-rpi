@@ -132,6 +132,9 @@ expectIn "files given back to the host user" "$LOG" "chown -R 1000:1000"
 expectFile "vars copied" "$VM_DIR/vars.fd"
 
 : > "$LOG"
+: > "$LOG"
+run build 15.1 2 lite
+expectIn "lite kind passed to the guest" "$LOG" "guest.sh 15.1 2 lite"
 SSH_FLAKY=1 USB_DEVICE=serial RELEASE_BUILD=1 VM_CPUS=4 VM_MEM=2G VM_SSH_PORT=2299 run build 15.1
 expectEq "build after a failed first ssh try" 0 "$st"
 expectIn "knobs: USB_DEVICE and RELEASE_BUILD" "$LOG" "USB_DEVICE=serial RELEASE_BUILD=1"
@@ -179,6 +182,11 @@ expectEq "guest.sh runs three steps" 3 "$(grep -c '^make ' "$LOG")"
 expectIn "guest.sh image step" "$LOG" "make image RELEASE=15.1 BUILD=3 CACHE=/root/cache WORK=/root/work OUT=/root/out"
 out=$(sh "$S/guest.sh" 2>&1) && st=0 || st=$?
 expectEq "guest.sh needs two arguments" 1 "$st"
+: > "$LOG"
+sh "$S/guest.sh" 15.1 3 lite > /dev/null 2>&1
+expectIn "guest.sh lite step" "$LOG" "make image-lite RELEASE=15.1 BUILD=3 CACHE=/root/cache WORK=/root/work OUT=/root/out"
+out=$(sh "$S/guest.sh" 15.1 3 huge 2>&1) && st=0 || st=$?
+expectEq "guest.sh refuses an unknown kind" 1 "$st"
 
 # --- vmhost.sh: detection --------------------------------------------------
 # shellcheck disable=SC1091

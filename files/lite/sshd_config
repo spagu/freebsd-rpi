@@ -1,0 +1,10 @@
+# sshd of the lite image: keys only, the key list is on the FAT partition.
+HostKey /var/ssh/ssh_host_ed25519_key
+AuthorizedKeysFile /boot/efi/rpi-lite/authorized_keys
+PermitRootLogin prohibit-password
+PasswordAuthentication no
+KbdInteractiveAuthentication no
+UsePAM no
+StrictModes no
+PidFile /var/run/sshd.pid
+Subsystem sftp internal-sftp

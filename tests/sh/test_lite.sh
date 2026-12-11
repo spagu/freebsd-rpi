@@ -1,0 +1,203 @@
+#!/bin/sh
+# SPDX-License-Identifier: BSD-2-Clause
+#
+# Copyright (c) 2026 The freebsd-rpi authors
+#
+# scripts/lib/litestage.sh, litefat.sh, build-lite.sh and the lite files,
+# against a fake scratch root with stub pkg, strip, ldd, kldxref, makefs, mkimg.
+
+# Stubs are single-quoted sh bodies; "a && check ok || check fail" is the check idiom.
+# shellcheck disable=SC2015,SC2016
+NAME=lite
+. "$(dirname "$0")/lib.sh"
+mktmp
+. "$REPO/scripts/lib/common.sh"
+. "$REPO/scripts/lib/release.sh"
+. "$REPO/scripts/components.conf"
+. "$REPO/scripts/lib/stage.sh"
+. "$REPO/scripts/lib/litestage.sh"
+. "$REPO/scripts/lib/litefat.sh"
+BIN=$WORK/bin
+PATH=$BIN:$PATH
+LOG=$WORK/log
+export LOG
+releaseSet 15.1
+repo=$REPO
+dir=$WORK/cache
+
+stub "$BIN" strip 'echo "strip $1" >> "$LOG"; case $1 in *badstrip*) exit 1 ;; esac'
+stub "$BIN" kldxref 'echo "kldxref $*" >> "$LOG"'
+stub "$BIN" ldd 'case $3 in *sshd) printf "/lib/libc.so.7\n/usr/lib/libpam.so.6\nnot a path\n" ;; *) exit 1 ;; esac'
+stub "$BIN" pkg 'echo "pkg $*" >> "$LOG"'
+
+# liteStrip: reports a failure, does not stop.
+: > "$LOG"
+(liteStrip "$WORK/ok") && expectIn "strip called" "$LOG" "strip $WORK/ok" || check fail "strip"
+out=$( (liteStrip "$WORK/badstrip") 2>&1) && expectEq "strip failure only noted" "note: not stripped: $WORK/badstrip" "$out" || check fail "liteStrip stopped"
+
+# liteDonor: the package list reaches pkg.
+mkdir -p "$WORK/keys/pkgbase-15"
+KEYS_DIR=$WORK/keys
+export KEYS_DIR
+liteDonor "$WORK/donor0"
+expectIn "donor installs litePackages" "$LOG" "install -r FreeBSD-base $litePackages"
+
+# Fake scratch root.
+d=$WORK/donor
+mkdir -p "$d/rescue" "$d/usr/sbin" "$d/usr/bin" "$d/sbin" "$d/lib" "$d/usr/lib" "$d/libexec" "$d/etc" "$d/boot/kernel" "$d/boot/lua" "$d/boot/defaults"
+echo crunched > "$d/rescue/rescue"
+for c in sh init ifconfig dhclient; do ln "$d/rescue/rescue" "$d/rescue/$c" 2> /dev/null || cp "$d/rescue/rescue" "$d/rescue/$c"; done
+for f in usr/sbin/sshd usr/bin/ssh-keygen usr/sbin/wpa_supplicant usr/sbin/ntpd sbin/mount_tmpfs \
+    lib/libc.so.7 usr/lib/libpam.so.6 libexec/ld-elf.so.1 sbin/dhclient-script \
+    etc/master.passwd etc/passwd etc/pwd.db etc/spwd.db etc/group; do echo "$f" > "$d/$f"; done
+echo kernel > "$d/boot/kernel/kernel"
+echo wlan > "$d/boot/kernel/wlan.ko"
+echo ng > "$d/boot/kernel/netgraph.ko"
+echo lua > "$d/boot/lua/loader.lua"
+echo def > "$d/boot/defaults/loader.conf"
+r=$WORK/root
+
+# liteRescue
+out=$( (liteRescue "$WORK/none" "$r") 2>&1) && st=0 || st=$?
+expectEq "no rescue stops" "1 error: no /rescue/rescue in the scratch root: is FreeBSD-rescue in litePackages?" "$st $out"
+liteRescue "$d" "$r"
+expectEq "rescue binary copied" crunched "$(cat "$r/rescue/rescue")"
+expectEq "command link in /rescue" rescue "$(readlink "$r/rescue/sh")"
+expectEq "command link in /bin" /rescue/sh "$(readlink "$r/bin/sh")"
+expectEq "init link in /sbin" /rescue/init "$(readlink "$r/sbin/init")"
+[ ! -L "$r/rescue/rescue" ] && check ok "rescue is not linked to itself" || check fail "rescue self link"
+
+# liteLibs
+expectEq "ldd paths only" "/lib/libc.so.7
+/usr/lib/libpam.so.6" "$(liteLibs "$d" usr/sbin/sshd)"
+expectEq "ldd failure gives nothing" "" "$(liteLibs "$d" usr/sbin/ntpd)"
+
+# liteExtras: sshd with libs; mount_tmpfs skipped when rescue has it.
+: > "$LOG"
+liteExtras "$d" "$r" 2> "$WORK/err"
+for f in usr/sbin/sshd usr/bin/ssh-keygen usr/sbin/wpa_supplicant lib/libc.so.7 usr/lib/libpam.so.6 \
+    libexec/ld-elf.so.1 sbin/dhclient-script etc/master.passwd etc/group sbin/mount_tmpfs; do
+	expectFile "extras have $f" "$r/$f"
+done
+expectIn "library stripped" "$LOG" "strip $r/lib/libc.so.7"
+expectIn "missing file noted" "$WORK/err" "not in the scratch root: etc/login.conf.db"
+touch "$r/rescue/mount_tmpfs"
+rm -f "$r/sbin/mount_tmpfs"
+liteExtras "$d" "$r" 2> /dev/null
+[ ! -e "$r/sbin/mount_tmpfs" ] && check ok "program in /rescue not copied" || check fail "copied a rescue program"
+: > "$LOG"
+liteExtras "$d" "$r" 2> /dev/null
+expectEq "libraries copied once" "" "$(grep -c 'libc.so.7' "$LOG" | grep -v '^0$')"
+
+# liteKernelMods
+liteKernelMods "$d" "$r" 2> "$WORK/err"
+expectFile "module copied" "$r/boot/kernel/wlan.ko"
+[ ! -e "$r/boot/kernel/wlan_ccmp.ko" ] && expectIn "missing module noted" "$WORK/err" "no module wlan_ccmp" || check fail "phantom module"
+expectIn "hints for kernel modules" "$LOG" "kldxref $r/boot/kernel"
+
+# liteDrivers
+mkdir -p "$dir/modules" "$dir/firmware"
+echo ko > "$dir/modules/cywfm.ko"
+echo fw > "$dir/firmware/fw.bin"
+liteDrivers "$r"
+for f in boot/modules/cywfm.ko boot/firmware/fw.bin usr/local/share/freebsd-rpi/boards.sh; do expectFile "drivers: $f" "$r/$f"; done
+expectIn "hints for our modules" "$LOG" "kldxref $r/boot/modules"
+
+# liteEtc
+liteEtc "$r"
+for f in etc/rc etc/ttys etc/ntp.conf etc/ssh/sshd_config etc/hosts boot/efi tmp var; do expectFile "etc: $f" "$r/$f"; done
+expectEq "rc is executable" 555 "$(stat -c %a "$r/etc/rc" 2> /dev/null || stat -f %Lp "$r/etc/rc")"
+
+# liteBoot and sizes
+stub "$BIN" gzip 'for a; do f=$a; done; cat "$f"'
+echo ufs > "$r.ufs"
+b=$WORK/efi
+liteBoot "$d" "$r" "$b"
+for f in boot/kernel/kernel boot/lua/loader.lua boot/defaults/loader.conf boot/loader.conf boot/mfsroot.gz rpi-lite/lite.conf; do expectFile "FAT: $f" "$b/$f"; done
+expectEq "mfsroot is the packed root" ufs "$(cat "$b/boot/mfsroot.gz")"
+expectIn "loader mounts the memory disk" "$b/boot/loader.conf" 'vfs.root.mountfrom="ufs:/dev/md0"'
+expectIn "settings file names hostName" "$b/rpi-lite/lite.conf" "hostName="
+stub "$BIN" du 'case $1 in -sk) printf "%s\t%s\n" "$DUKB" x ;; *) printf "1M\t%s\n" "$3" ;; esac'
+DUKB=1000
+export DUKB
+expectEq "small FAT gets the minimum" 33 "$(liteFatMb "$b")"
+DUKB=100000
+expectEq "FAT size: files +15% +4 MB" 117 "$(liteFatMb "$b")"
+
+# liteMakeRoot, liteMakeImage
+stub "$BIN" makefs 'echo "makefs $*" >> "$LOG"'
+stub "$BIN" mkimg 'echo "mkimg $*" >> "$LOG"'
+: > "$LOG"
+liteMakeRoot "$r"
+expectIn "root as UFS" "$LOG" "makefs -t ffs -B little -o version=2 -b 2m -f 200 $r.ufs $r"
+DUKB=1000
+liteMakeImage "$b" "$WORK/f.fat" "$WORK/i.img"
+expectIn "FAT with label EFI" "$LOG" "makefs -t msdos -o fat_type=16 -o volume_label=EFI -s 33m $WORK/f.fat $b"
+expectIn "one active FAT partition" "$LOG" "mkimg -s mbr -H 255 -T 63 -a 1 -p fat32lba:=$WORK/f.fat -o $WORK/i.img"
+
+# liteSize, liteReport
+mkdir -p "$WORK/sz"
+out=$(liteSize "$WORK/sz" "$WORK/none")
+expectEq "size line only for what exists" "$(printf "  %8s  %s" 1M "$WORK/sz")" "$out"
+out=$(liteReport "$r" "$b" "$d" 2>&1)
+case $out in *"kernel modules available"*"wlan.ko"*) check ok "report lists sizes and donor modules" ;; *) check fail "report: $out" ;; esac
+mkdir -p "$WORK/emptydonor"
+out=$(liteReport "$r" "$b" "$WORK/emptydonor" 2>&1) && check ok "report without donor modules" || check fail "report stopped"
+
+# rc and settings files
+rc=$REPO/files/lite/rc
+sh -n "$rc" && check ok "rc parses" || check fail "rc syntax"
+for k in hostName wlanDevice modulesAdd modulesSkip sshEnable ntpEnable; do expectIn "rc default $k" "$rc" "$k="; done
+expectIn "rc reads settings from the FAT partition" "$rc" "/boot/efi/rpi-lite"
+expectIn "ttys root shell" "$REPO/files/lite/ttys" '"/rescue/sh"'
+expectIn "sshd keys only" "$REPO/files/lite/sshd_config" "PasswordAuthentication no"
+expectIn "sshd key list on the FAT partition" "$REPO/files/lite/sshd_config" "AuthorizedKeysFile /boot/efi/rpi-lite/authorized_keys"
+
+# build-lite.sh: argument and environment checks.
+run() { out=$(sh "$REPO/scripts/build-lite.sh" "$@" 2>&1) && st=0 || st=$?; }
+run
+expectEq "needs a release" 1 "$st"
+run 9.9
+expectEq "unsupported release stops" 1 "$st"
+for c in pkg makefs mkimg kldxref xz sha256 gzip strip ldd; do stub "$BIN" "$c" 'exit 0'; done
+stub "$BIN" id 'echo 1000'
+run 15.1
+case $out in *"run as root"*) check ok "needs root" ;; *) check fail "root check: $out" ;; esac
+stub "$BIN" id 'echo 0'
+CACHE=$WORK/nocache run 15.1
+case $out in *"no boot files"*) check ok "needs fetch" ;; *) check fail "fetch check: $out" ;; esac
+mkdir -p "$WORK/c2/15.1/boot"
+CACHE=$WORK/c2 run 15.1
+case $out in *"no modules"*) check ok "needs modules" ;; *) check fail "modules check: $out" ;; esac
+rm -f "$BIN/sha256"
+CACHE=$WORK/c2 run 15.1
+case $out in *"missing command: sha256"*) check ok "needs its tools" ;; *) check fail "need: $out" ;; esac
+
+# build-lite.sh end to end with stubs: fake cache, fake scratch root, licence manifest of the repository.
+c=$WORK/c3/15.1
+fw=$c/boot/usr/local/share/rpi-firmware
+mkdir -p "$fw/overlays" "$c/boot/usr/local/share/u-boot/u-boot-rpi-arm64" "$c/uefi/files" "$c/modules" "$c/firmware"
+for f in $firmwareFiles; do echo "$f" > "$fw/$f"; done
+for f in $firmwareOverlays; do echo "$f" > "$fw/overlays/$f"; done
+echo uboot > "$c/boot/usr/local/share/u-boot/u-boot-rpi-arm64/u-boot.bin"
+echo uefi > "$c/uefi/files/RPI_EFI.fd"
+echo dtb5 > "$c/uefi/files/bcm2712-rpi-5-b.dtb"
+echo ko > "$c/modules/cywfm.ko"
+echo fw > "$c/firmware/fw.bin"
+echo efi > "$d/boot/loader.efi"
+DONOR=$d
+export DONOR
+stub "$BIN" pkg 'while [ "$1" != -r ]; do shift; done; mkdir -p "$2"; cp -R "$DONOR"/. "$2"/'
+stub "$BIN" mkimg 'for a; do o=$a; done; echo img > "$o"'
+stub "$BIN" sha256 'echo "sum $2"'
+stub "$BIN" xz 'for a; do f=$a; done; echo packed > "$f.xz"'
+stub "$BIN" du 'echo "1K x"'
+w=$WORK
+out=$(CACHE=$w/c3 WORK=$w/w3 OUT=$w/o3 sh "$REPO/scripts/build-lite.sh" 15.1 4 2>&1) && st=0 || st=$?
+expectEq "build-lite runs" 0 "$st"
+expectFile "lite image" "$WORK/o3/freebsd-rpi-lite-15.1-4.img"
+expectFile "lite download copy" "$WORK/o3/freebsd-rpi-lite-15.1-4.img.xz"
+expectEq "lite image checksum" "sum freebsd-rpi-lite-15.1-4.img" "$(cat "$WORK/o3/freebsd-rpi-lite-15.1-4.img.sha256")"
+expectFile "FAT has the kernel" "$WORK/w3/lite-15.1/efi/boot/kernel/kernel"
+case $out in *"licence check of the staged files"*"sizes"*"download:"*) check ok "build-lite steps in order, sizes reported" ;; *) check fail "steps: $out" ;; esac
+finish

@@ -12,6 +12,8 @@ efi/u-boot.bin                         u-boot
 efi/bootcode.bin                       rpi-firmware
 efi/start*.elf                         rpi-firmware
 efi/fixup*.dat                         rpi-firmware
+efi/boot/*                             freebsd
+efi/rpi-lite/*                         freebsd-rpi
 efi/bcm27*.dtb                         rpi-firmware
 efi/overlays/*.dtbo                    rpi-firmware
 root/boot/modules/*                    freebsd-rpi

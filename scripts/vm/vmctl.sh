@@ -7,7 +7,7 @@
 # under qemu, copies the repository in, runs the build as root in the guest
 # and copies out/ back.
 #
-#   vmctl.sh build RELEASE [N]    whole pipeline: fetch, modules, image
+#   vmctl.sh build RELEASE [N] [lite]  whole pipeline: fetch, modules, image (lite: the lite image)
 #   vmctl.sh shell [COMMAND...]   root shell (or one command) in the VM
 #
 # Runs in the container (docker mode) or directly on the host (native mode,
@@ -103,12 +103,12 @@ vmSync() {
 	    vmSsh 'rm -rf /root/freebsd-rpi && mkdir -p /root/freebsd-rpi && tar -xf - -C /root/freebsd-rpi'
 }
 
-# vmBuild RELEASE N: run guest.sh in the VM, then copy /root/out to /out.
+# vmBuild RELEASE N KIND: (KIND full or lite) run guest.sh in the VM, then copy /root/out to /out.
 vmBuild() {
 	vmStart
 	vmWaitSsh
 	vmSync
-	vmSsh "USB_DEVICE=${USB_DEVICE:-off} RELEASE_BUILD=${RELEASE_BUILD:-0} sh /root/freebsd-rpi/scripts/vm/guest.sh $1 $2"
+	vmSsh "USB_DEVICE=${USB_DEVICE:-off} RELEASE_BUILD=${RELEASE_BUILD:-0} sh /root/freebsd-rpi/scripts/vm/guest.sh $1 $2 $3"
 	say "copying the image out"
 	mkdir -p "$vmOut"
 	vmSsh 'tar -cf - -C /root/out .' | tar -xf - -C "$vmOut"
@@ -117,8 +117,8 @@ vmBuild() {
 
 case ${1:-} in
 build)
-	[ $# -ge 2 ] && [ $# -le 3 ] || die "usage: build RELEASE [N]"
-	vmBuild "$2" "${3:-1}"
+	[ $# -ge 2 ] && [ $# -le 4 ] || die "usage: build RELEASE [N] [lite]"
+	vmBuild "$2" "${3:-1}" "${4:-full}"
 	;;
 shell)
 	shift
@@ -126,5 +126,5 @@ shell)
 	vmWaitSsh
 	vmSsh -t "$@"
 	;;
-*) die "usage: vmctl.sh build RELEASE [N] | shell [COMMAND...]" ;;
+*) die "usage: vmctl.sh build RELEASE [N] [lite] | shell [COMMAND...]" ;;
 esac

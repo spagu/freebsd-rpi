@@ -194,6 +194,45 @@ make image RELEASE=15.1 USB_DEVICE=serial    # or net, serialnet; default off
 
 On a running card the same is done by hand: add the overlay line to `config.txt`, the lines above to `loader.conf`, reboot. Check with `dmesg | grep -i dwcotg`, `usbconfig`, `sysctl hw.usb.template`. Untested on a board **[U]**; `ue0` and `ttyU0` are the expected names. With the `dwc2` overlay present in the firmware package **[U]**: the build stops if it is missing.
 
+## Lite image
+
+`make image-lite RELEASE=15.1` (FreeBSD, root, after `fetch` and `modules`) or `make vm-image-lite RELEASE=15.1` (the whole pipeline in the VM, on the Apple M2 as `vm-image`) writes `out/freebsd-rpi-lite-15.1-1.img`, the download copy `.img.xz` and a SHA-256 file for each. The full image above is unchanged. Goal: a few tens of MB written, 10 to 20 MB as `.img.xz`, fast boot **[U]**: no size or boot time has been measured, nothing was built or booted yet. The first build prints what is needed (the list of sizes after "sizes", the largest kernel modules, the final sizes); copy those numbers here and turn the **[U]** into **[M]**.
+
+### Layout
+
+One MBR, one FAT16 partition (label `EFI`, active), no UFS partition. It holds what the full image's FAT partition holds (firmware, `u-boot.bin`, `RPI_EFI.fd`, loader as `EFI/BOOT/bootaa64.efi`, `config.txt`, `licences/`, staged by the same `stageBoot`) and, for the loader, `boot/kernel/kernel` (GENERIC from `FreeBSD-kernel-generic`), `boot/lua`, `boot/defaults`, `boot/loader.conf` ([files/lite/loader.conf](../files/lite/loader.conf)) and `boot/mfsroot.gz`. The loader reads the kernel and the root from FAT, loads the gzip-compressed UFS image into memory and the kernel mounts it as root (`vfs.root.mountfrom="ufs:/dev/md0"`). Every board boots as the full image does (config.txt sections, u-boot or UEFI).
+
+Why a memory root and not a read-only UFS on the card: one partition, nothing to grow or fsck, the root is writable (`/etc` for dhclient and the like) and a power loss cannot damage it; the card is only read at boot. The price is RAM (the unpacked root, about its size in the report **[U]**, from the 512 MB of a Zero 2 W) and the time the loader needs to unpack `mfsroot.gz` **[U]**, which is why the root is gzip and not xz (the loader only reads gzip). Compare with an uncompressed `mfsroot` or a UFS partition once both times are measured **[U]**.
+
+The memory root (`work/lite-15.1/root`, `scripts/lib/litestage.sh`):
+
+- `/rescue/rescue` from `FreeBSD-rescue`, one crunched binary (sh, init, ifconfig, dhclient, mount, kldload, ...), stripped; every command name is a symlink to it in `/rescue`, `/bin` and `/sbin`; `/sbin/init` is the rescue init.
+- Programs `/rescue` lacks (`liteExtraBins`: sshd, ssh-keygen, wpa_supplicant, ntpd, mount_tmpfs) stripped, with exactly the libraries `ldd` lists for them, plus `ld-elf.so.1`, `dhclient-script` and the account files (`liteExtraFiles`).
+- Kernel modules GENERIC lacks (`liteKernelModules`: wlan, crypto, netgraph and the Bluetooth ones) in `/boot/kernel`, our modules in `/boot/modules` (stripped, `kldxref`), Wi-Fi firmware in `/boot/firmware` and `boards.sh`. Bluetooth firmware and `freebsd-rpi-update` are left out.
+- [files/lite/rc](../files/lite/rc) replaces `/etc/rc` and rc.d: tmpfs on `/var` and `/tmp`, FAT mounted read-only on `/boot/efi`, the board's modules (`modulesRun`, as `rpi_modules`), Wi-Fi, DHCP on every interface, sshd, ntpd. The console runs a root shell (`files/lite/ttys`); there is no getty or login.
+
+### Settings from the FAT partition
+
+Edit the card on any computer; files in `rpi-lite/` (templates from [files/lite/lite.conf](../files/lite/lite.conf)), read at every boot:
+
+| File | Meaning |
+| --- | --- |
+| `lite.conf` | sh assignments: `hostName`, `wlanDevice`, `modulesAdd`, `modulesSkip`, `sshEnable`, `ntpEnable` |
+| `authorized_keys` | ssh public keys for root (sshd takes keys only, no passwords) |
+| `wpa_supplicant.conf` | Wi-Fi network; without it no Wi-Fi |
+| `ssh_host_ed25519_key`, `.pub` | optional: keeps the host key; without them a new key is made at each boot |
+
+### Updates, limits
+
+There is no pkg and no package database on the board. To update, write the new image, or replace on the FAT partition `boot/kernel/kernel`, `boot/mfsroot.gz` (a new root) and the firmware files. Changes made on the running board (files in `/etc`, installed programs) are gone at the next boot. No man pages, no compiler, no `freebsd-rpi-update`, no Bluetooth firmware, no `growfs`. The licences are on the FAT partition (`licences/`), as in the full image; `checkStaged` checks the FAT files (now including `boot/` and `rpi-lite/`, see `licences/manifest`), `/boot/modules` and `/boot/firmware`.
+
+### Unverified until the first build and boot **[U]**
+
+- The package names in `litePackages` (for example `FreeBSD-rescue`, `FreeBSD-wpa`, `FreeBSD-dhclient`): `pkg` stops on a wrong one; adjust the list.
+- The module list `liteKernelModules` and which of them GENERIC has built in (a missing file is reported as a note). A module our drivers need and the list lacks shows as "rpi_modules: not loaded: ..." on the console; add it. `ls -S` of the scratch root's modules is in the build output.
+- That the loader accepts `mfsroot_type="mfs_root"` with a `.gz` file, that GENERIC mounts `/dev/md0` as root, that `dhclient-script` works with the commands in `/rescue`, that sshd runs with `UsePAM no`, and that the console shell starts from `ttys`.
+- Sizes: kernel, `/rescue/rescue`, sshd with its libraries, modules, firmware, memory root, `.img`, `.img.xz`; boot time from firmware to the shell and to ssh, per board, against the full image.
+
 ## Writing the card
 
 ```sh
@@ -206,7 +245,7 @@ dd if=out/freebsd-rpi-15.1-1.img of=/dev/da0 bs=1m conv=sync status=progress
 ## Tests
 
 ```sh
-make test    # host tests, any POSIX sh: release table, helpers, staging, scripts, config.txt, package version, manifest and staging, signing key, repository settings with a non-default URL, publishing, `freebsd-rpi-update` (stub `pkg`, `kldstat`, `kldxref`), board detection and module sets (`test_rpi_modules.sh`, stub `sysctl`, `kenv`, `kldload`)
+make test    # host tests, any POSIX sh: lite image (`test_lite.sh`), release table, helpers, staging, scripts, config.txt, package version, manifest and staging, signing key, repository settings with a non-default URL, publishing, `freebsd-rpi-update` (stub `pkg`, `kldstat`, `kldxref`), board detection and module sets (`test_rpi_modules.sh`, stub `sysctl`, `kenv`, `kldload`)
 make lint    # shellcheck
 ```
 

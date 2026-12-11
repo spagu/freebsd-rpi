@@ -7,7 +7,7 @@
 # scripts/vm/Dockerfile and runs vmctl.sh in it; on macOS with Apple silicon
 # it runs vmctl.sh directly, so qemu gets HVF (see vmhost.sh).
 #
-#   scripts/vm/vm.sh build RELEASE [N]    image into ./out
+#   scripts/vm/vm.sh build RELEASE [N] [lite]   image (lite: the lite one) into ./out
 #   scripts/vm/vm.sh shell [COMMAND...]   root shell, or one command, in the VM
 #
 # Environment: VM_MODE (docker|native, default by host), VM_DIR (./vm, disk

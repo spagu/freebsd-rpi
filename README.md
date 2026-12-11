@@ -64,13 +64,18 @@ GPL sources: `u-boot.bin` and the device trees are GPL-2.0. A release publishes 
 
 ## Driver loading
 
-A first-boot and every-boot `rc.d` script reads the board model (`hw.fdt.model`, or `smbios.system.product` on the Pi 5, as `install.sh` of the site does today) and loads the module set for it. The script replaces the per-board part of `install.sh`, so that logic lives in one place.
+`/etc/rc.d/rpi_modules` runs at every boot, before `netif` and `bluetooth`. It reads the board model (`hw.fdt.model`, or `smbios.system.product` from `kenv` on the Pi 5) and loads the module set below with `kldload -n`, printing what loaded and what did not. An unrecognised board loads nothing and says so. The logic is in `files/rpi_boards.sh` (installed as `/usr/local/share/freebsd-rpi/boards.sh`), shared with the host tests; it replaces the per-board part of the site's `install.sh`, which only detects the board today.
+
+Settings in `/etc/rc.conf`: `rpi_modules_enable="YES"` (default in the image), `rpi_modules_add="rp1peek"` (extra modules), `rpi_modules_skip="rpiwdog"` (modules left out).
 
 | Board | Modules |
 | --- | --- |
-| Pi 5 | `cywfm`, `rpi5bt`, `rp1*`, `rp1fan`, `rpitemp`, `rpifreq`, `rpiwdog`, `rpirng`, `rpigio` |
+| Pi 5 | `cywfm`, `rpi5bt`, `rp1`, `rp1eth`, `rp1gpio`, `rp1iic`, `rp1pwm`, `rp1spi`, `rp1uart`, `rp1fan`, `rpitemp`, `rpifreq`, `rpiwdog`, `rpirng`, `rpigio` |
 | Pi 4, Pi 400 | `cywfm`, `ng_h4` Bluetooth, `vchiq` + `bcm2835_audio`, `rpitemp`, `rpipower` |
-| Zero 2 W, Pi 3 B | `cywfm`, `ng_h4` Bluetooth, `rpitemp`, `rpipower`; sound on the Pi 3 B |
+| Zero 2 W | `cywfm`, `ng_h4` Bluetooth, `rpitemp`, `rpipower` |
+| Pi 3 B | as the Zero 2 W, plus `vchiq` + `bcm2835_audio` |
+
+The model strings matched are `Raspberry Pi 5 Model B`, `4 Model B`, `400`, `Zero 2 W` and `3 Model B` (a prefix match, so the 3 B+ gets the Pi 3 B set) **[U: read on each board; the Pi 3 B set and the exact rp1 module list are not yet booted]**.
 
 ## Build
 

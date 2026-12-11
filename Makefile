@@ -10,7 +10,7 @@
 
 RELEASE ?= 15.1
 BUILD ?= 1
-SCRIPTS = scripts/*.sh scripts/lib/*.sh tests/run.sh tests/sh/*.sh
+SCRIPTS = scripts/*.sh scripts/lib/*.sh tests/run.sh tests/sh/*.sh files/rpi_boards.sh files/rc.d/rpi_modules
 
 help:
 	@sed -n '3,9p' Makefile | sed 's/^# *//'

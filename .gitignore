@@ -10,3 +10,6 @@
 
 # VM build: disk, key, cache of the FreeBSD VM
 /vm/
+# Private package signing keys never belong in the repository.
+*.key
+*.pem

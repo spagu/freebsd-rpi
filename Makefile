@@ -9,22 +9,30 @@
 #   make vm-shell                root shell in that VM (VM_CMD=... runs one command)
 #   make vm-clean                delete the VM disk and its cache (./vm)
 #   make test                    host tests (any POSIX sh)
+#   make packages RELEASE=15.1  one pkg per driver repository (after modules)
+#   make repo RELEASE=15.1      signed repository tree in out/site (SIGNING_KEY=file)
 #   make licences                licence texts and entries (STAGE=work/15.1: also staged files)
 #   make lint                    shellcheck of every script
 
 RELEASE ?= 15.1
 BUILD ?= 1
 USB_DEVICE ?= off
-SCRIPTS = scripts/*.sh scripts/lib/*.sh scripts/vm/*.sh tests/run.sh tests/sh/*.sh files/rpi_boards.sh files/rc.d/rpi_modules
+SCRIPTS = scripts/*.sh scripts/lib/*.sh scripts/vm/*.sh tests/run.sh tests/sh/*.sh files/rpi_boards.sh files/rc.d/rpi_modules files/freebsd-rpi-update
 
 help:
-	@sed -n '3,13p' Makefile | sed 's/^# *//'
+	@sed -n '3,15p' Makefile | sed 's/^# *//'
 
 fetch:
 	sh scripts/fetch.sh $(RELEASE)
 
 modules:
 	sh scripts/build-modules.sh $(RELEASE)
+
+packages:
+	sh scripts/build-packages.sh $(RELEASE)
+
+repo:
+	sh scripts/publish-repo.sh $(RELEASE)
 
 image:
 	USB_DEVICE=$(USB_DEVICE) sh scripts/build-image.sh $(RELEASE) $(BUILD)
@@ -55,4 +63,4 @@ distclean: clean
 vm-clean:
 	rm -rf vm
 
-.PHONY: help fetch modules image vm-image vm-shell vm-clean all licences test lint clean distclean
+.PHONY: help fetch modules packages repo image vm-image vm-shell vm-clean all licences test lint clean distclean

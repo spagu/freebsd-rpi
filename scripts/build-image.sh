@@ -22,6 +22,7 @@ repo=$(cd "$here/.." && pwd)
 . "$here/lib/release.sh"
 . "$here/lib/stage.sh"
 . "$here/lib/licences.sh"
+. "$here/lib/pkgimage.sh"
 . "$here/lib/usbdevice.sh"
 # shellcheck source=components.conf
 . "$here/components.conf"

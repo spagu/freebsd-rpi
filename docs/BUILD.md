@@ -135,13 +135,39 @@ sh scripts/build-image.sh 15.1 1
 ```
 
 1. **Licence check**: every component in `licenceComponents` needs its texts in `licences/<name>/` (`LICENCE` or `LICENCE.<part>`) and a section in `licences/README.md`, and `licences/` holds no other directory, or the build stops. The same check alone: `make licences`.
-2. **Root file system** (`work/15.1/root`): pkgbase install with `pkg -r`; `files/fstab`, `files/rc.conf`, `files/loader.conf`; `files/rc.d/rpi_modules` to `/etc/rc.d` (mode 0555) with its library `files/rpi_boards.sh` to `/usr/local/share/freebsd-rpi/boards.sh`; modules to `/boot/modules` (then `kldxref`), Wi-Fi firmware to `/boot/firmware`, Bluetooth firmware to `/usr/local/share/rpibt/firmware`; licences to `/usr/share/doc/freebsd-rpi/licences`.
+2. **Root file system** (`work/15.1/root`): pkgbase install with `pkg -r`; `files/fstab`, `files/rc.conf`, `files/loader.conf`; `files/rc.d/rpi_modules` to `/etc/rc.d` (mode 0555) with its library `files/rpi_boards.sh` to `/usr/local/share/freebsd-rpi/boards.sh`; modules to `/boot/modules` (then `kldxref`), Wi-Fi firmware to `/boot/firmware`, Bluetooth firmware to `/usr/local/share/rpibt/firmware`; licences to `/usr/share/doc/freebsd-rpi/licences`; the package repository settings and `freebsd-rpi-update` (next section).
 3. **Accounts**: as in the stock RPI image, `root` with password `root` and `freebsd` (group wheel) with password `freebsd`. Change both at the first login.
 4. **FAT partition** (`work/15.1/efi`): firmware files and overlays as the stock image copies them, `u-boot.bin`, `RPI_EFI.fd` with the Pi 5 device tree of the same UEFI release, the FreeBSD loader as `EFI/BOOT/bootaa64.efi`, [files/config.txt](../files/config.txt), and `licences/`.
 5. **Staged files**: every file of the FAT partition, `/boot/modules`, `/boot/firmware` and `/usr/local/share/rpibt/firmware` must match a line of [licences/manifest](../licences/manifest); the build lists each file that does not and stops (`make licences STAGE=work/15.1` runs it alone).
 6. **File systems**: `makefs -t ffs` (label `rootfs`, 25% free) and `makefs -t msdos` (FAT16, 50 MB, label `EFI`).
 7. **Image**: `mkimg` builds a BSD-labelled slice with the UFS partition, then an MBR with the FAT partition first and active, as the stock image. The root grows to the card at first boot (`growfs_enable`).
 8. Writes `out/freebsd-rpi-15.1-1.img` and its SHA-256.
+
+## Package repository and driver updates
+
+Driver-only updates reach an installed image through a signed pkg repository, so a new driver needs no new image.
+
+**Packages.** `make packages RELEASE=15.1` (after `make modules`, FreeBSD host, `pkg create`) builds one package per driver repository of `driverRepos`: `freebsd-rpi-wifi-kmod`, `-bt-`, `-audio-`, `-soc-`, `-rp1-`, `-fan-` (`freebsd-rpi-<name>-kmod`), ABI `FreeBSD:15:aarch64`, in `out/packages/15.1/`. Each carries the `.ko` files of its repository (minus `driverSkip`) in `/boot/modules`, its firmware in the same package (Wi-Fi in `/boot/firmware`, Bluetooth in `/usr/local/share/rpibt/firmware`: the firmware is fetched by that repository's tool and a driver may need a newer file, so they are versioned together, and a file belongs to exactly one package), the licence texts of what it carries in `/usr/local/share/licenses/<package>/<component>/` (not under `/usr/share/doc/freebsd-rpi`, which the image already fills, so no file has two owners), and runs `kldxref /boot/modules` after install and deinstall. The manifest for `pkg create -M` comes from `scripts/lib/pkgmanifest.sh` (host-tested); `pkg create` itself is only exercised on a FreeBSD host. Versions: a tag `v0.22.20` gives `0.22.20`; `main` gives `0.0.<yyyymmdd>.g<shortsha>`, which sorts below any tag, so a tag always supersedes a snapshot.
+
+**Key.** `sh scripts/make-signing-key.sh` creates an RSA 4096 pair with OpenSSL (the type every `pkg` verifies with `signature_type: "pubkey"`; `pkg-repo(8)` also lists ecdsa and eddsa, which need a new enough `pkg` on every image). The private key goes to `~/.config/freebsd-rpi/pkg-signing.key` (mode 0600, outside the repository, never overwritten; `*.key` is in `.gitignore`), the public key to `files/keys/freebsd-rpi.pub`, which is committed and staged into the image as `/usr/local/etc/pkg/keys/freebsd-rpi.pub`: `/usr/local/etc/pkg` is where `pkg.conf(5)` reads local additions and base upgrades leave it alone, unlike `/usr/share/keys/pkg`, which belongs to the base system. Keep the private key as the secret `PKG_SIGNING_KEY` of the repository that builds and serves the packages (`spagu/freebsd-raspberry`). Losing or replacing the key means a new image: installed images trust only the key they shipped with.
+
+**Image side.** `build-image.sh` writes `/usr/local/etc/pkg/repos/freebsd-rpi.conf` (`signature_type: "pubkey"`, enabled) and the key, and installs `freebsd-rpi-update` to `/usr/local/sbin` with `freebsd-rpi-update(8)`. Without `files/keys/freebsd-rpi.pub` the repository is left out with a warning (the tool is still installed); `RELEASE_BUILD=1` makes it an error.
+
+**Repository URL.** One variable: `pkgRepoUrl` in `scripts/components.conf`, default `https://freebsd.tradik.com/m/ports/${ABI}/@KMODS@`, overridden per build with `PKG_REPO_URL` (`make image PKG_REPO_URL=...`; `@KMODS@` becomes `kmods_<minor>`, `${ABI}` is expanded by `pkg`). Any scheme `pkg` supports works, for example `file:///mnt/usb/${ABI}/kmods_1` for a directory or USB stick, or `ssh://`; `freebsd-rpi-update` only names the repository, never the URL.
+
+**Host requirements.** The tree is plain static files; a host needs: serve files unchanged over HTTP (HTTPS for anything public), with `:` allowed in path names (`FreeBSD:15:aarch64`), no listing, rewriting or compression of `.pkg` files, and the layout below. The signature, not the transport, protects the packages.
+
+```
+<base URL>/FreeBSD:15:aarch64/kmods_1/meta.conf
+                                      packagesite.pkg
+                                      data.pkg
+                                      All/freebsd-rpi-*-kmod-<version>.pkg
+<base URL>/index.html
+```
+
+**Publishing.** `SIGNING_KEY=<private key> make repo RELEASE=15.1` (`scripts/publish-repo.sh`) runs `pkg repo` over the packages, signed, and writes the tree to `out/site/` plus `out/pkg-repo.tar.gz` with the same content, paths relative to the base URL. This repository holds only the scripts. The packages are built, signed and served by the site repository `spagu/freebsd-raspberry`: its workflow `packages.yml` (by hand with a tag `pkg-<date>` and the ref of this repository, or on a pushed tag `pkg-*`; never on push) checks out this repository, runs fetch, build-modules, build-packages and publish-repo in a FreeBSD 15.1 aarch64 VM with its secret `PKG_SIGNING_KEY`, attaches `pkg-repo.tar.gz` to its release of that tag and starts the site deploy, which unpacks the newest such asset at `m/ports/`. Each archive holds the current version of every package; older versions are not kept.
+
+**Updating an image.** `freebsd-rpi-update -l` lists installed and available versions, `-n` is a dry run, plain `freebsd-rpi-update` runs `pkg upgrade -g -r freebsd-rpi 'freebsd-rpi-*-kmod'` (only the driver packages), `kldxref /boot/modules`, and names loaded modules whose file changed (reload them or reboot). Exit codes: 0 done, 1 error, 2 usage, 3 updated and a reload or reboot is needed.
 
 ## config.txt
 
@@ -180,8 +206,8 @@ dd if=out/freebsd-rpi-15.1-1.img of=/dev/da0 bs=1m conv=sync status=progress
 ## Tests
 
 ```sh
-make test    # host tests, any POSIX sh: release table, helpers, staging, scripts, config.txt, board detection and module sets (`test_rpi_modules.sh`, stub `sysctl`, `kenv`, `kldload`)
+make test    # host tests, any POSIX sh: release table, helpers, staging, scripts, config.txt, package version, manifest and staging, signing key, repository settings with a non-default URL, publishing, `freebsd-rpi-update` (stub `pkg`, `kldstat`, `kldxref`), board detection and module sets (`test_rpi_modules.sh`, stub `sysctl`, `kenv`, `kldload`)
 make lint    # shellcheck
 ```
 
-The tests run the scripts against stub `pkg`, `fetch`, `makefs` and friends: no network, no root, no FreeBSD host. They do not prove that an image boots; that is the board test in the backlog.
+The tests run the scripts against stub `pkg`, `fetch`, `makefs` and friends: no network, no root, no FreeBSD host. There is no coverage tool for `sh` here: the tests are written so that every branch of the new scripts is run (stubs set the failure paths), checked by reading, not measured. They do not prove that an image boots or that `pkg create`/`pkg repo` accept the manifest on 15.1; that is the board test in the backlog.

@@ -1,0 +1,9 @@
+# pkg repository of the freebsd-rpi drivers; written by scripts/lib/pkgimage.sh.
+# Update the drivers only with freebsd-rpi-update(8).
+freebsd-rpi: {
+  url: "@URL@",
+  mirror_type: "none",
+  signature_type: "pubkey",
+  pubkey: "/usr/local/etc/pkg/keys/freebsd-rpi.pub",
+  enabled: yes
+}

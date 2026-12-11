@@ -97,6 +97,8 @@ No image has been built to the end yet **[U]**: the first `make vm-image` run wa
 make fetch RELEASE=15.1      # pkgbase, rpi-firmware, u-boot, Pi 5 UEFI into cache/15.1
 make modules RELEASE=15.1    # driver modules against FreeBSD-src-sys 15.1 (arm64 host)
 # RELEASE_BUILD=1 make modules RELEASE=15.1   stops on a driver ref without a SHA-256
+make packages RELEASE=15.1   # one signed-repository package per driver repository (FreeBSD host)
+make repo RELEASE=15.1       # SIGNING_KEY=file: static pkg tree and out/pkg-repo.tar.gz
 make image RELEASE=15.1      # out/freebsd-rpi-15.1-1.img and its SHA-256 (root)
 make test lint               # host tests and shellcheck
 ```
@@ -104,6 +106,10 @@ make test lint               # host tests and shellcheck
 No FreeBSD machine? On Linux or macOS with docker, `make vm-image RELEASE=15.1` runs the same three steps in a FreeBSD arm64 VM under qemu and leaves `out/freebsd-rpi-15.1-1.img` and its SHA-256 on the host (slow on x86-64, where qemu emulates aarch64; on an Apple silicon Mac it runs natively with HVF after `brew install qemu xz` **[U]**, later runs reuse the VM disk and cache in `./vm`); `make vm-shell` opens a root shell in it. Knobs (`VM_CPUS`, `VM_MEM`, `VM_DISK_GB`, `VM_RELEASE`, `USB_DEVICE`, `RELEASE_BUILD`): [docs/BUILD.md](docs/BUILD.md#build-on-linux-or-macos-with-a-freebsd-vm).
 
 The image is assembled with `makefs` and `mkimg`, which are not architecture bound. CI runs cost minutes: images are built on a tag, not on every push.
+
+## Driver updates
+
+The image trusts one signed pkg repository (`/usr/local/etc/pkg/repos/freebsd-rpi.conf`, default `https://freebsd.tradik.com/m/ports/FreeBSD:15:aarch64/kmods_1`, set with `PKG_REPO_URL` at build time). `freebsd-rpi-update` upgrades only the `freebsd-rpi-*-kmod` packages (one per driver repository), `-n` for a dry run, `-l` to list; see [docs/BUILD.md](docs/BUILD.md) and `freebsd-rpi-update(8)`.
 
 ## Releases
 

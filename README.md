@@ -3,7 +3,7 @@
 <p align="center">One small FreeBSD arm64 image for the Raspberry Pi 3 B, Pi 4, Pi 400, Zero 2 W and Pi 5, with the drivers from the freebsd-rpi-* repositories on it. <b>Design stage: nothing is built yet.</b></p>
 
 <p align="center">
-  <img alt="FreeBSD 15.1 arm64" src="https://img.shields.io/badge/FreeBSD-15.1%20arm64-AB2B28?style=flat-square&labelColor=1f2328&logo=freebsd&logoColor=white">
+  <img alt="FreeBSD 15.1, 15.2, 16 arm64" src="https://img.shields.io/badge/FreeBSD-15.1%20%C2%B7%2015.2%20%C2%B7%2016-AB2B28?style=flat-square&labelColor=1f2328&logo=freebsd&logoColor=white">
   <img alt="Raspberry Pi 3 B, 4, Zero 2 W, 5" src="https://img.shields.io/badge/Raspberry%20Pi-3%20B%20%C2%B7%204%20%C2%B7%20Zero%202%20W%20%C2%B7%205-C51A4A?style=flat-square&labelColor=1f2328&logo=raspberrypi&logoColor=white">
   <img alt="Status: design" src="https://img.shields.io/badge/status-design-6E7781?style=flat-square&labelColor=1f2328">
   <img alt="Licence BSD-2-Clause" src="https://img.shields.io/badge/licence-BSD--2--Clause-6E7781?style=flat-square&labelColor=1f2328">
@@ -11,7 +11,7 @@
 
 The stock FreeBSD RPI image boots the Pi 3, Pi 4, Pi 400 and Zero 2 W, but it has no Wi-Fi, Bluetooth, sound or Pi 5 drivers, and it does not boot the Pi 5. The drivers live in separate repositories and are installed afterwards by a script. This repository builds one image that boots every board above and carries those drivers.
 
-Tags: **[M]** measured on a board, **[S]** read in the FreeBSD 15.1 source tree, **[U]** unverified, with the check named.
+Tags: **[M]** measured on a board, **[S]** read in the FreeBSD source tree of the release named (15.1 when none is), **[U]** unverified, with the check named.
 
 ## Goals
 
@@ -19,6 +19,18 @@ Tags: **[M]** measured on a board, **[S]** read in the FreeBSD 15.1 source tree,
 - Minimal: base system without debug files, tests, lib32 or documentation; target under 1 GB written [U].
 - The drivers of the freebsd-rpi-* repositories installed as modules, loaded for the board found at boot.
 - The image file and its SHA-256 published as a release download.
+
+## FreeBSD versions
+
+The repository carries a package repository and an image for each FreeBSD release, in this order: **15.1** first, then **15.2**, then **16.0**. A release is added when the previous one boots on all boards; older ones stay until FreeBSD ends their support.
+
+| Release | pkg ABI | Module repository | Image |
+| --- | --- | --- | --- |
+| 15.1 | `FreeBSD:15:aarch64` | `FreeBSD:15:aarch64/kmods_1` | `freebsd-rpi-15.1-<n>.img` |
+| 15.2 | `FreeBSD:15:aarch64` | `FreeBSD:15:aarch64/kmods_2` | `freebsd-rpi-15.2-<n>.img` |
+| 16.0 | `FreeBSD:16:aarch64` | `FreeBSD:16:aarch64/kmods_0` | `freebsd-rpi-16.0-<n>.img` |
+
+Kernel modules are built per minor release, because a module is bound to the kernel it was built against; this follows FreeBSD's own `kmods_*_${VERSION_MINOR}` repositories [U: check `/etc/pkg/FreeBSD.conf` on 15.1]. Userland packages (scripts, firmware files) share one repository per major ABI. Each driver repository is built and booted on every board for each release before its packages go in; a driver that fails on a release is left out of that release and named in its notes.
 
 ## How one image can boot all boards
 
@@ -61,8 +73,10 @@ A first-boot and every-boot `rc.d` script reads the board model (`hw.fdt.model`,
 
 Planned, not written:
 
-1. Base system from FreeBSD's pkgbase repository for `FreeBSD:15:aarch64`, installed into a staging root with `pkg --rootdir` (minimal set) [U: the set name on 15.1].
-2. Modules built against the matching 15.1 kernel source, on a Pi 5 or cross-built, and added as packages.
+One build per release from the table above; the release is a build parameter, not a copy of the scripts.
+
+1. Base system from FreeBSD's pkgbase repository for the release's ABI, installed into a staging root with `pkg --rootdir` (minimal set) [U: the set name on 15.1, again on 15.2 and 16.0].
+2. Modules built against the kernel source of the same release, on a Pi 5 or cross-built, and added as packages to that release's module repository.
 3. Firmware files from `sysutils/rpi-firmware`, `u-boot.bin` from `sysutils/u-boot-rpi-arm64`, `RPI_EFI.fd` for the Pi 5.
 4. `makefs` and `mkimg`: FAT partition, UFS root, MBR as the stock image uses.
 

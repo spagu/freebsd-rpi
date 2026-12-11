@@ -115,12 +115,24 @@ vmSync() {
 	    die "the repository did not arrive in the VM (copy failed)"
 }
 
-# vmBuild RELEASE N KIND: (KIND full or lite) run guest.sh in the VM, then copy /root/out to /out.
+# vmKeyIn / vmKeyOut: the signing key of the packages step goes into the VM
+# (VM_SIGNING_KEY, a file of the host) for that step only and is removed after.
+vmKeyIn() {
+	[ -s "${VM_SIGNING_KEY:-}" ] || die "set VM_SIGNING_KEY to the private key file for the packages step"
+	vmSsh 'umask 077; cat > /root/pkg-signing.key' < "$VM_SIGNING_KEY"
+}
+vmKeyOut() { vmSsh 'rm -f /root/pkg-signing.key' || true; }
+
+# vmBuild RELEASE N KIND: (KIND full, lite or packages) run guest.sh in the VM, then copy /root/out to /out.
 vmBuild() {
 	vmStart
 	vmWaitSsh
 	vmSync
-	vmSsh "USB_DEVICE=${USB_DEVICE:-off} RELEASE_BUILD=${RELEASE_BUILD:-0} sh /root/freebsd-rpi/scripts/vm/guest.sh $1 $2 $3"
+	[ "$3" != packages ] || vmKeyIn
+	vmStatus=0
+	vmSsh "USB_DEVICE=${USB_DEVICE:-off} RELEASE_BUILD=${RELEASE_BUILD:-0} sh /root/freebsd-rpi/scripts/vm/guest.sh $1 $2 $3" || vmStatus=$?
+	[ "$3" != packages ] || vmKeyOut
+	[ "$vmStatus" -eq 0 ] || exit "$vmStatus"
 	say "copying the image out"
 	mkdir -p "$vmOut"
 	vmSsh 'tar -cf - -C /root/out .' | tar --no-xattrs -xf - -C "$vmOut"
@@ -129,7 +141,7 @@ vmBuild() {
 
 case ${1:-} in
 build)
-	[ $# -ge 2 ] && [ $# -le 4 ] || die "usage: build RELEASE [N] [lite]"
+	[ $# -ge 2 ] && [ $# -le 4 ] || die "usage: build RELEASE [N] [lite|packages]"
 	vmBuild "$2" "${3:-1}" "${4:-full}"
 	;;
 shell)
@@ -138,5 +150,5 @@ shell)
 	vmWaitSsh
 	vmSsh -t "$@"
 	;;
-*) die "usage: vmctl.sh build RELEASE [N] [lite] | shell [COMMAND...]" ;;
+*) die "usage: vmctl.sh build RELEASE [N] [lite|packages] | shell [COMMAND...]" ;;
 esac

@@ -1,46 +1,65 @@
 #!/bin/sh
 # SPDX-License-Identifier: BSD-2-Clause
 #
-# Copyright (c) 2026 The freebsd-rpi authors
-#
-# Build one pkg package per driver repository from the modules of
-# build-modules.sh:  out/packages/RELEASE/freebsd-rpi-wifi-kmod-0.22.20.pkg ...
-# ABI FreeBSD:<major>:aarch64.  Run scripts/build-modules.sh RELEASE first.
+# Build the driver packages from the ports overlay: assemble the ports of
+# scripts/ports.conf, build each one for this machine's architecture with the
+# FreeBSD ports framework against a ports tree at the quarterly branch.
+#   out/packages/RELEASE/freebsd-rpi-wifi-kmod-0.22.20.pkg ...
+# aarch64: the Raspberry Pi ports; amd64: the laptop ports.  Package names
+# stay freebsd-rpi-<name>-kmod, so freebsd-rpi-update keeps working.
 #
 #   scripts/build-packages.sh RELEASE
 #
-# Environment: CACHE (./cache), WORK (./work), OUT (./out), PKG_DATE
-# (yyyymmdd of snapshot versions).  Runs on FreeBSD (needs pkg create).
+# Environment: CACHE (./cache), WORK (./work), OUT (./out), PKG_ARCH (default
+# uname -p), PORTS_DIR (an existing ports tree instead of the clone).
+# Output also: OUT/ports, the overlay as built.  Runs on FreeBSD (root).
 set -eu
 here=$(cd "$(dirname "$0")" && pwd)
-repo=$(cd "$here/.." && pwd)
 . "$here/lib/common.sh"
 . "$here/lib/release.sh"
-. "$here/lib/pkgversion.sh"
-. "$here/lib/pkgmanifest.sh"
-. "$here/lib/pkgstage.sh"
+. "$here/lib/kernsrc.sh"
+. "$here/lib/pkgports.sh"
 # shellcheck source=components.conf
 . "$here/components.conf"
+# shellcheck source=ports.conf
+. "$here/ports.conf"
 
 [ $# -eq 1 ] || die "usage: $0 RELEASE (one of: $supportedReleases)"
+PKG_ARCH=${PKG_ARCH:-$(uname -p)}
+export PKG_ARCH
 releaseSet "$1" || exit 1
-need pkg install
+need pkg git make tar
 dir=${CACHE:-./cache}/$1
 work=${WORK:-./work}/pkg-$1
 out=${OUT:-./out}/packages/$1
-[ -f "$dir/modules.map" ] || die "no modules for $1: run scripts/build-modules.sh $1"
+overlay=$work/overlay
 rm -rf "${work:?}" "$out"
-mkdir -p "$work" "$out"
+mkdir -p "$work" "$out" "$dir"
 
-echo "$driverRepos" | while read -r pbRepo _; do
-	[ -n "$pbRepo" ] || continue
-	pbName=$(pkgNameOf "$pbRepo")
-	pbVersion=$(awk -v r="$pbRepo" '$1 == r { print $2 }' "$dir/versions")
-	[ -n "$pbVersion" ] || die "no version of $pbRepo in $dir/versions"
-	stagePackage "$pbRepo" "$work/$pbName" "$work/$pbName.files" ||
-	    die "$pbRepo built no module"
-	pkgManifest "$pbName" "$pbVersion" "$(pkgLicenceField "$pbRepo" 2)" "$work/$pbName.files" \
-	    > "$work/$pbName.ucl"
-	say "$pbName $pbVersion"
-	pkg create -M "$work/$pbName.ucl" -r "$work/$pbName" -o "$out"
+# The ports tree of the release's quarterly branch, cloned once into the cache.
+portsTree=${PORTS_DIR:-$dir/ports-$portsBranch}
+if [ ! -f "$portsTree/Mk/bsd.port.mk" ]; then
+	say "ports tree $portsBranch"
+	git clone -q --depth 1 -b "$portsBranch" "$portsGitUrl" "$portsTree" || die "cannot clone $portsGitUrl at $portsBranch"
+fi
+
+say "kernel sources: FreeBSD-src-sys $1"
+kernelSources "$dir"
+
+sh "$here/assemble-ports.sh" "$overlay"
+sh "$here/check-ports.sh" "$overlay" || die "the overlay does not match components.conf"
+
+# The overlay's ports are found by origin through OVERLAYS (dependencies too).
+OVERLAYS=$overlay
+export OVERLAYS
+portRows "$PKG_ARCH" | while read -r bpRepo _ bpPath bpCat _; do
+	bpDir=$overlay/$bpCat/$(basename "$bpPath")
+	say "package $bpCat/$(basename "$bpPath") ($bpRepo)"
+	make -C "$bpDir" PORTSDIR="$portsTree" SRC_BASE="$ksBase" BATCH=yes \
+	    DISTDIR="$dir/distfiles" WRKDIRPREFIX="$work/wrk" PKGREPOSITORY="$out" package ||
+	    die "building $bpCat/$(basename "$bpPath") failed"
 done
+ls "$out"/*.pkg > /dev/null 2>&1 || die "no package built for $PKG_ARCH"
+# The overlay as built, for publish-repo.sh (the published ports tree).
+rm -rf "${OUT:-./out}/ports"
+cp -R "$overlay" "${OUT:-./out}/ports"

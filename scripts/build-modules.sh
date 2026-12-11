@@ -8,8 +8,6 @@
 #   cache/RELEASE/modules/*.ko
 #   cache/RELEASE/firmware/        Wi-Fi files under /boot/firmware names
 #   cache/RELEASE/firmware-bt/     Bluetooth patch files
-#   cache/RELEASE/modules.map      "repository module.ko" per line (packages)
-#   cache/RELEASE/versions         "repository package-version" per line
 # Kernel sources come from the FreeBSD-src-sys package of the same release,
 # so a module always matches the kernel of the image.
 #
@@ -22,7 +20,7 @@ set -eu
 here=$(cd "$(dirname "$0")" && pwd)
 . "$here/lib/common.sh"
 . "$here/lib/release.sh"
-. "$here/lib/pkgversion.sh"
+. "$here/lib/kernsrc.sh"
 # shellcheck source=components.conf
 . "$here/components.conf"
 
@@ -32,17 +30,13 @@ need pkg fetch tar make cc
 [ "$(uname -p)" = aarch64 ] || die "build modules on an aarch64 host (cross-building is not tested)"
 dir=${CACHE:-./cache}/$1
 [ -d "$dir/repos" ] || die "no cache for $1: run scripts/fetch.sh $1 first"
-src=$dir/src
 work=$dir/drivers
 
 say "kernel sources: FreeBSD-src-sys $1"
-if [ ! -d "$src/usr/src/sys/kern" ]; then
-	pkgRootPrepare "$dir" "$src"
-	pkgFor "$dir" -r "$src" install -r FreeBSD-base FreeBSD-src-sys
-fi
-sysdir=$(cd "$src/usr/src/sys" && pwd)
+kernelSources "$dir"
+sysdir=$ksSysDir
 
-rm -rf "$work" "$dir/modules" "$dir/firmware" "$dir/firmware-bt" "$dir/modules.map" "$dir/versions"
+rm -rf "$work" "$dir/modules" "$dir/firmware" "$dir/firmware-bt"
 mkdir -p "$work" "$dir/modules" "$dir/firmware" "$dir/firmware-bt"
 
 # buildRepo NAME REF SHA256 TARGETS: download the source at REF (checked by
@@ -50,7 +44,6 @@ mkdir -p "$work" "$dir/modules" "$dir/firmware" "$dir/firmware-bt"
 buildRepo() {
 	say "$1 at $2: make $4"
 	fetchSource "https://github.com/$driverOwner/$1/archive/$2.tar.gz" "$work/$1.tar.gz" "$3"
-	echo "$1 $(pkgVersionOf "$2" "$work/$1.tar.gz")" >> "$dir/versions"
 	mkdir -p "$work/$1"
 	tar -xzf "$work/$1.tar.gz" -C "$work/$1" --strip-components 1
 	for target in $(echo "$4" | tr ',' ' '); do
@@ -61,7 +54,6 @@ buildRepo() {
 		name=$(basename "$ko" .ko)
 		case " $driverSkip " in *" $name "*) continue ;; esac
 		install -m 0555 "$ko" "$dir/modules/$name.ko"
-		echo "$1 $name.ko" >> "$dir/modules.map"
 	done
 }
 

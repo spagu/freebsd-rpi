@@ -99,8 +99,10 @@ No image has been built to the end yet **[U]**: the first `make vm-image` run wa
 make fetch RELEASE=15.1      # pkgbase, rpi-firmware, u-boot, Pi 5 UEFI into cache/15.1
 make modules RELEASE=15.1    # driver modules against FreeBSD-src-sys 15.1 (arm64 host)
 # RELEASE_BUILD=1 make modules RELEASE=15.1   stops on a driver ref without a SHA-256
-make packages RELEASE=15.1   # one signed-repository package per driver repository (FreeBSD host)
-make repo RELEASE=15.1       # SIGNING_KEY=file: static pkg tree and out/pkg-repo.tar.gz
+make packages RELEASE=15.1   # driver packages built from the ports overlay (FreeBSD host)
+make repo RELEASE=15.1       # SIGNING_KEY=file: signed pkg tree, out/pkg-repo-<arch>.tar.gz
+make vm-packages RELEASE=15.1 # the same for the Pi in the FreeBSD VM
+make publish TAG=pkg-20261211 # by hand: merge, upload to the site release, start its deploy
 make image RELEASE=15.1      # out/freebsd-rpi-15.1-1.img and its SHA-256 (root)
 make test lint               # host tests and shellcheck
 ```
@@ -112,6 +114,17 @@ The image is assembled with `makefs` and `mkimg`, which are not architecture bou
 ## Driver updates
 
 The image trusts one signed pkg repository (`/usr/local/etc/pkg/repos/freebsd-rpi.conf`, default `https://freebsd.tradik.com/m/ports/FreeBSD:15:aarch64/kmods_1`, set with `PKG_REPO_URL` at build time). `freebsd-rpi-update` upgrades only the `freebsd-rpi-*-kmod` packages (one per driver repository), `-n` for a dry run, `-l` to list; see [docs/BUILD.md](docs/BUILD.md) and `freebsd-rpi-update(8)`.
+
+## Ports overlay
+
+The driver packages are built from FreeBSD ports. Each driver repository holds its own port in `ports/<port>/`; this repository keeps the reference list [scripts/ports.conf](scripts/ports.conf) and assembles the overlay (`<category>/<port>/`) with `scripts/assemble-ports.sh`. The overlay is published at https://freebsd.tradik.com/m/ports/ (`ports/` and `freebsd-rpi-ports.tar.gz` with its SHA-256) next to the pkg repository, so anyone can build the packages: unpack, `OVERLAYS=<dir>` in `make.conf` (poudriere: `-O`), `make -C <dir>/net/freebsd-rpi-wifi-kmod install`.
+
+| Machine | ABI | Ports |
+|---|---|---|
+| Raspberry Pi boards | `FreeBSD:15:aarch64` | `freebsd-rpi-wifi-kmod`, `freebsd-rpi-bt-kmod`, `freebsd-rpi-audio-kmod`, `freebsd-rpi-soc-kmod`, `freebsd-rpi-rp1-kmod` (fan: no port yet) |
+| Dell XPS 13 9343 laptop | `FreeBSD:15:amd64` | `acpi_intel_sst-kmod`, `sst-panel`, `intel_rapl-kmod` |
+
+The image and `freebsd-rpi-update` carry only the Pi packages. Bumping a driver: tag it, `scripts/update-port.sh vX.Y.Z` in its repository, commit, point `ports.conf` at the commit. Details: [docs/BUILD.md](docs/BUILD.md#package-repository-and-driver-updates).
 
 ## Releases
 

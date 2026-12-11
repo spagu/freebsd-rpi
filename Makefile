@@ -11,8 +11,11 @@
 #   make vm-shell                root shell in that VM (VM_CMD=... runs one command)
 #   make vm-clean                delete the VM disk and its cache (./vm)
 #   make test                    host tests (any POSIX sh)
-#   make packages RELEASE=15.1  one pkg per driver repository (after modules)
-#   make repo RELEASE=15.1      signed repository tree in out/site (SIGNING_KEY=file)
+#   make packages RELEASE=15.1  driver packages built from the ports overlay (FreeBSD; Pi ports on aarch64, laptop ports on amd64)
+#   make repo RELEASE=15.1      signed repository (SIGNING_KEY=file): out/pkg-repo-<arch>.tar.gz
+#   make vm-packages RELEASE=15.1 packages and repo for the Pi in the FreeBSD VM (key: ~/.config/freebsd-rpi/pkg-signing.key)
+#   make publish TAG=pkg-20261211 merge the archives, upload to the site release, start its deploy (by hand)
+#   make ports DEST=dir         assemble the ports overlay from scripts/ports.conf
 #   make licences                licence texts and entries (STAGE=work/15.1: also staged files)
 #   make lint                    shellcheck of every script
 
@@ -22,7 +25,7 @@ USB_DEVICE ?= off
 SCRIPTS = scripts/*.sh scripts/lib/*.sh scripts/vm/*.sh tests/run.sh tests/sh/*.sh files/rpi_boards.sh files/rc.d/rpi_modules files/lite/rc files/freebsd-rpi-update
 
 help:
-	@sed -n '3,17p' Makefile | sed 's/^# *//'
+	@sed -n '3,20p' Makefile | sed 's/^# *//'
 
 fetch:
 	sh scripts/fetch.sh $(RELEASE)
@@ -50,8 +53,17 @@ vm-image:
 vm-image-lite:
 	sh scripts/vm/vm.sh build $(RELEASE) $(BUILD) lite
 
+vm-packages:
+	sh scripts/vm/vm.sh build $(RELEASE) $(BUILD) packages
+
 vm-shell:
 	sh scripts/vm/vm.sh shell $(VM_CMD)
+
+ports:
+	sh scripts/assemble-ports.sh $(DEST)
+
+publish:
+	sh scripts/publish-release.sh $(TAG)
 
 licences:
 	sh scripts/check-licences.sh $(STAGE)
@@ -71,4 +83,4 @@ distclean: clean
 vm-clean:
 	rm -rf vm
 
-.PHONY: help fetch modules packages repo image image-lite vm-image vm-image-lite vm-shell vm-clean all licences test lint clean distclean
+.PHONY: help fetch modules packages repo ports publish vm-packages image image-lite vm-image vm-image-lite vm-shell vm-clean all licences test lint clean distclean

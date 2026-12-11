@@ -14,6 +14,7 @@ supportedReleases="15.1 15.2 16.0"
 # releaseSet RELEASE: check RELEASE and set
 #   relMajor   15
 #   relMinor   1
+#   relArch    aarch64 (PKG_ARCH: amd64 for the laptop packages)
 #   relAbi     FreeBSD:15:aarch64
 #   relBaseUrl pkg+https://pkg.FreeBSD.org/FreeBSD:15:aarch64/base_release_1
 #   relKmods   kmods_1 (the module repository of this release)
@@ -28,7 +29,8 @@ releaseSet() {
 	esac
 	relMajor=${1%%.*}
 	relMinor=${1#*.}
-	relAbi="FreeBSD:$relMajor:aarch64"
+	relArch=${PKG_ARCH:-aarch64}
+	relAbi="FreeBSD:$relMajor:$relArch"
 	relBaseUrl="pkg+https://pkg.FreeBSD.org/$relAbi/base_release_$relMinor"
 	relKmods="kmods_$relMinor"
 }

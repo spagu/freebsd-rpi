@@ -40,6 +40,7 @@ true) [ -z "${SSH_UP:-}" ] || exit 0
 "shutdown -p now") [ -n "${SSH_STUCK:-}" ] || kill "$(cat "$WORK/qemu.pid")" ;;
 "tar -cf - -C /root/out .") tar -cf - -C "$WORK/guestout" . ;;
 "test -f /root/freebsd-rpi/scripts/vm/guest.sh") [ -z "${SYNC_FAIL:-}" ] || exit 1 ;;
+*"scripts/vm/guest.sh "*) [ -z "${GUEST_FAIL:-}" ] || exit 3 ;;
 *"tar --no-xattrs -xf - -C /root/freebsd-rpi") rm -rf "$WORK/guestin"; mkdir -p "$WORK/guestin"; tar -xf - -C "$WORK/guestin" ;;
 esac
 exit 0'
@@ -154,6 +155,22 @@ case $out in *"the repository did not arrive in the VM"*) check ok "copy failure
 : > "$LOG"
 run build 15.1 2 lite
 expectIn "lite kind passed to the guest" "$LOG" "guest.sh 15.1 2 lite"
+# packages kind: the signing key goes in for this step only and is removed after.
+echo key > "$WORK/pkg.key"
+: > "$LOG"
+VM_SIGNING_KEY="$WORK/pkg.key" run build 15.1 1 packages
+expectEq "packages build runs" 0 "$st"
+expectIn "packages kind passed to the guest" "$LOG" "guest.sh 15.1 1 packages"
+expectIn "key put into the VM" "$LOG" "umask 077; cat > /root/pkg-signing.key"
+expectIn "key removed again" "$LOG" "rm -f /root/pkg-signing.key"
+: > "$LOG"
+GUEST_FAIL=1 VM_SIGNING_KEY="$WORK/pkg.key" run build 15.1 1 packages
+expectEq "failed packages step fails the build" 3 "$st"
+expectIn "key removed after a failure" "$LOG" "rm -f /root/pkg-signing.key"
+run build 15.1 1 packages
+expectEq "packages without a key stop" 1 "$st"
+GUEST_FAIL=1 run build 15.1 1
+expectEq "failed image step fails the build" 3 "$st"
 SSH_FLAKY=1 USB_DEVICE=serial RELEASE_BUILD=1 VM_CPUS=4 VM_MEM=2G VM_SSH_PORT=2299 run build 15.1
 expectEq "build after a failed first ssh try" 0 "$st"
 expectIn "knobs: USB_DEVICE and RELEASE_BUILD" "$LOG" "USB_DEVICE=serial RELEASE_BUILD=1"
@@ -206,6 +223,12 @@ sh "$S/guest.sh" 15.1 3 lite > /dev/null 2>&1
 expectIn "guest.sh lite step" "$LOG" "make image-lite RELEASE=15.1 BUILD=3 CACHE=/root/cache WORK=/root/work OUT=/root/out"
 out=$(sh "$S/guest.sh" 15.1 3 huge 2>&1) && st=0 || st=$?
 expectEq "guest.sh refuses an unknown kind" 1 "$st"
+
+: > "$LOG"
+sh "$S/guest.sh" 15.1 1 packages > /dev/null 2>&1
+expectEq "guest.sh packages: packages and repo only" 2 "$(grep -c '^make ' "$LOG")"
+expectIn "guest.sh packages step" "$LOG" "make packages RELEASE=15.1"
+expectIn "guest.sh repo step" "$LOG" "make repo RELEASE=15.1"
 
 # --- vmhost.sh: detection --------------------------------------------------
 # shellcheck disable=SC1091
@@ -285,6 +308,11 @@ expectIn "shell gets a tty" "$LOG" "run --rm -it"
 : > "$LOG"
 FAKE_S=Linux FAKE_M=aarch64 VM_KVM_DEV="$WORK/kvm" VM_MODE=docker sh "$S/vm.sh" build 15.1 > /dev/null 2>&1
 expectIn "docker run gets the KVM device" "$LOG" "--device $WORK/kvm"
+out=$(HOME=$WORK/nohome VM_MODE=docker sh "$S/vm.sh" build 15.1 1 packages 2>&1) && st=0 || st=$?
+expectEq "vm.sh packages needs the key file" "1 error: no signing key $WORK/nohome/.config/freebsd-rpi/pkg-signing.key (scripts/make-signing-key.sh, or set PKG_SIGNING_KEY_FILE)" "$st $out"
+: > "$LOG"
+PKG_SIGNING_KEY_FILE="$WORK/pkg.key" VM_MODE=docker VM_DIR="$WORK/hvm" OUT="$WORK/hout" sh "$S/vm.sh" build 15.1 1 packages > /dev/null 2>&1
+expectIn "docker run mounts the key read-only" "$LOG" "-v $WORK/pkg.key:/signing.key:ro -e VM_SIGNING_KEY=/signing.key"
 out=$(VM_MODE=bogus sh "$S/vm.sh" build 15.1 2>&1) && st=0 || st=$?
 expectEq "bad VM_MODE stops" "1 error: VM_MODE must be docker or native, not: bogus" "$st $out"
 # native: vmctl.sh runs on the host with the host paths; Homebrew firmware dir.

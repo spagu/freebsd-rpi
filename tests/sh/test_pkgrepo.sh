@@ -57,27 +57,70 @@ sh "$REPO/scripts/make-signing-key.sh" -k "$WORK/k/other.key" -p "$WORK/k/pub.pu
 [ ! -e "$WORK/k/other.key" ] && check ok "nothing written on refusal" || check fail "partial write"
 sh "$REPO/scripts/make-signing-key.sh" -z > /dev/null 2>&1 && check fail "bad option" || check ok "bad option refused"
 
-# publish-repo.sh with a stub pkg repo.
+# publish-repo.sh with a stub pkg repo: one archive per machine.
 BIN=$WORK/bin
 stub "$BIN" pkg 'echo "$*" > "$LOG"; echo meta > "$2/meta.conf"'
 LOG=$WORK/pkg.log
 export LOG
-mkdir -p "$WORK/out/packages/15.1"
+mkdir -p "$WORK/out/packages/15.1" "$WORK/out/ports/net/freebsd-rpi-wifi-kmod"
 : > "$WORK/out/packages/15.1/freebsd-rpi-wifi-kmod-0.22.20.pkg"
+echo 'PORTNAME=	freebsd-rpi-wifi-kmod' > "$WORK/out/ports/net/freebsd-rpi-wifi-kmod/Makefile"
 run() { PATH=$BIN:$PATH OUT=$WORK/out "$@" sh "$REPO/scripts/publish-repo.sh" 15.1; }
 env | grep -q '^SIGNING_KEY=' && unset SIGNING_KEY
-run env > /dev/null 2>&1 && check fail "no key accepted" || check ok "no signing key stops"
-run env SIGNING_KEY="$WORK/k/priv.key" > /dev/null 2>&1 && check ok "publish runs" || check fail "publish"
+run env PKG_ARCH=aarch64 > /dev/null 2>&1 && check fail "no key accepted" || check ok "no signing key stops"
+run env PKG_ARCH=aarch64 SIGNING_KEY="$WORK/k/priv.key" > /dev/null 2>&1 && check ok "publish runs" || check fail "publish"
 tree=$WORK/out/site/FreeBSD:15:aarch64/kmods_1
 expectFile "package in tree" "$tree/All/freebsd-rpi-wifi-kmod-0.22.20.pkg"
 expectFile "meta.conf" "$tree/meta.conf"
 expectIn "pkg repo got the key" "$LOG" "$WORK/k/priv.key"
-expectIn "index lists package" "$WORK/out/site/index.html" "<li><code>freebsd-rpi-wifi-kmod-0.22.20.pkg</code></li>"
-expectIn "index GTM placeholder" "$WORK/out/site/index.html" "GTM-XXXXXXX"
-expectIn "index description meta" "$WORK/out/site/index.html" 'name="description"'
-tar -tzf "$WORK/out/pkg-repo.tar.gz" > "$WORK/asset.lst"
-expectFile "release asset" "$WORK/out/pkg-repo.tar.gz"
-expectIn "asset holds the tree relative to /m/ports" "$WORK/asset.lst" "./FreeBSD:15:aarch64/kmods_1/meta.conf"
+tar -tzf "$WORK/out/pkg-repo-aarch64.tar.gz" > "$WORK/asset.lst"
+expectIn "archive holds the ABI tree" "$WORK/asset.lst" "FreeBSD:15:aarch64/kmods_1/meta.conf"
+expectIn "archive holds the ports overlay" "$WORK/asset.lst" "ports/net/freebsd-rpi-wifi-kmod/Makefile"
+mv "$WORK/out/packages/15.1/freebsd-rpi-wifi-kmod-0.22.20.pkg" "$WORK/out/packages/15.1/sst-panel-0.69.3.pkg"
+run env PKG_ARCH=amd64 SIGNING_KEY="$WORK/k/priv.key" > /dev/null 2>&1 && check ok "publish runs (amd64)" || check fail "publish amd64"
+expectFile "amd64 archive" "$WORK/out/pkg-repo-amd64.tar.gz"
+expectFile "amd64 tree" "$WORK/out/site/FreeBSD:15:amd64/kmods_1/All/sst-panel-0.69.3.pkg"
+mv "$WORK/out/ports" "$WORK/out/ports.away"
+run env SIGNING_KEY="$WORK/k/priv.key" > /dev/null 2>&1 && check fail "no ports accepted" || check ok "no ports overlay stops"
+mv "$WORK/out/ports.away" "$WORK/out/ports"
+
+# publish-release.sh: merge, ports archive with SHA-256, index, gh calls.
+stub "$BIN" gh 'echo "gh $*" >> "$GHLOG"; case $* in "release view"*) [ -z "${HAVE_RELEASE:-}" ] || exit 0; exit 1 ;; esac'
+GHLOG=$WORK/gh.log
+export GHLOG
+pr() { PATH=$BIN:$PATH OUT=$WORK/out "$@" sh "$REPO/scripts/publish-release.sh" "$TAGARG"; }
+TAGARG=pkg-20261211
+pr env > /dev/null 2>&1 && check ok "publish-release runs" || check fail "publish-release"
+tar -tzf "$WORK/out/pkg-repo.tar.gz" > "$WORK/all.lst"
+expectIn "merged: Pi tree" "$WORK/all.lst" "FreeBSD:15:aarch64/kmods_1/meta.conf"
+expectIn "merged: laptop tree" "$WORK/all.lst" "FreeBSD:15:amd64/kmods_1/meta.conf"
+expectIn "ports browsable" "$WORK/all.lst" "ports/net/freebsd-rpi-wifi-kmod/Makefile"
+expectIn "ports tarball" "$WORK/all.lst" "freebsd-rpi-ports.tar.gz"
+site=$WORK/out/site-merged
+tar -tzf "$site/freebsd-rpi-ports.tar.gz" | grep -q '^ports/net/freebsd-rpi-wifi-kmod/Makefile$' && check ok "ports tarball content" || check fail "ports tarball content"
+expectEq "ports tarball SHA-256 file" "$(sha256Of "$site/freebsd-rpi-ports.tar.gz")  freebsd-rpi-ports.tar.gz" "$(cat "$site/freebsd-rpi-ports.tar.gz.sha256")"
+expectIn "index lists the Pi package" "$site/index.html" "FreeBSD:15:aarch64/kmods_1/All/"
+expectIn "index lists the laptop package" "$site/index.html" "<li><code>FreeBSD:15:amd64/kmods_1/All/sst-panel-0.69.3.pkg</code></li>"
+expectIn "index GTM placeholder" "$site/index.html" "GTM-XXXXXXX"
+expectIn "index description meta" "$site/index.html" 'name="description"'
+expectIn "index names the machines" "$site/index.html" "Dell XPS 13 9343"
+expectIn "index explains OVERLAYS" "$site/index.html" "OVERLAYS"
+expectIn "release created" "$GHLOG" "gh release create pkg-20261211 $WORK/out/pkg-repo.tar.gz -R spagu/freebsd-raspberry"
+expectIn "deploy started" "$GHLOG" "gh workflow run deploy.yml -R spagu/freebsd-raspberry --ref main"
+: > "$GHLOG"
+pr env HAVE_RELEASE=1 SITE_REPO=o/r > /dev/null 2>&1
+expectIn "existing release: upload" "$GHLOG" "gh release upload pkg-20261211 $WORK/out/pkg-repo.tar.gz -R o/r --clobber"
+: > "$GHLOG"
+PATH=$BIN:$PATH OUT=$WORK/out sh "$REPO/scripts/publish-release.sh" -n pkg-1 > /dev/null 2>&1
+expectEq "-n calls no gh" 0 "$(wc -l < "$GHLOG" | tr -d ' ')"
+TAGARG=v1
+pr env > /dev/null 2>&1 && check fail "bad tag accepted" || check ok "tag must be pkg-*"
+sh "$REPO/scripts/publish-release.sh" > /dev/null 2>&1 && check fail "no args" || check ok "no args refused"
+TAGARG=pkg-1
+mkdir -p "$WORK/bare"
+for c in sh tar mktemp sed find sort rm mkdir ls dirname cat cut head tr wc sha256sum; do ln -sf "$(command -v $c)" "$WORK/bare/$c"; done
+PATH=$WORK/bare OUT=$WORK/out sh "$REPO/scripts/publish-release.sh" pkg-1 > /dev/null 2>&1 && check fail "no gh accepted" || check ok "gh is needed"
+PATH=$BIN:$PATH OUT=$WORK/none sh "$REPO/scripts/publish-release.sh" pkg-1 > /dev/null 2>&1 && check fail "no archives accepted" || check ok "no archives stops"
 rm -rf "$WORK/out/packages"
 run env SIGNING_KEY="$WORK/k/priv.key" > /dev/null 2>&1 && check fail "no packages accepted" || check ok "no packages stops"
 sh "$REPO/scripts/publish-repo.sh" 14.3 > /dev/null 2>&1 && check fail "bad release" || check ok "bad release refused"

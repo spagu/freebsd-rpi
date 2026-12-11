@@ -4,6 +4,19 @@ All notable changes. Format: [Keep a Changelog](https://keepachangelog.com/en/1.
 
 ## [Unreleased]
 
+### Changed
+
+- The driver packages are built from FreeBSD ports instead of hand-made `pkg create` manifests. Each driver repository owns its port in `ports/<port>/` (branch `ports` in each local checkout, not pushed yet); `scripts/ports.conf` lists repository, commit, path, category, architecture and archive SHA-256, `scripts/assemble-ports.sh` builds the overlay, `scripts/check-ports.sh` checks it against `components.conf`, `scripts/update-port.sh` bumps a port (rewrites `DISTVERSION`, `GH_TAGNAME`, `distinfo`). `build-packages.sh` clones the quarterly ports tree (`portsBranch`), installs the kernel sources and runs `make package` per port for the machine's architecture (`PKG_ARCH`, default `uname -p`). Package names stay `freebsd-rpi-<name>-kmod`.
+- Two ABIs: `FreeBSD:15:aarch64` (Pi ports) and `FreeBSD:15:amd64` (laptop ports `acpi_intel_sst-kmod`, `sst-panel`, `intel_rapl-kmod`, ONLY_FOR_ARCHS amd64); the image and `freebsd-rpi-update` stay aarch64-only. `releaseSet` takes the architecture from `PKG_ARCH`.
+- `publish-repo.sh` writes `out/pkg-repo-<arch>.tar.gz` (ABI tree and `ports/`) per machine; the new `scripts/publish-release.sh` (`make publish TAG=pkg-<date>`, by hand) merges them with `ports/`, `freebsd-rpi-ports.tar.gz` (+ `.sha256`) and `index.html` into `pkg-repo.tar.gz`, uploads it to the release of `spagu/freebsd-raspberry` and starts its deploy. `index.html` explains the `pkg` repository, which port is for which machine and how to build from the overlay.
+- `make vm-packages RELEASE=15.1` builds and signs the Pi packages in the VM; the key (`~/.config/freebsd-rpi/pkg-signing.key` or `PKG_SIGNING_KEY_FILE`) is copied into the VM for that step only.
+- `driverRepos` pins `freebsd-rpi-bt`, `-audio` and `-fan` to full commit ids and `freebsd-rpi-soc` to `v0.1.0` (with SHA-256); `freebsd-rpi-rp1` moves from `v0.1.0` to `v0.2.0`, the release its port pins. `build-modules.sh` shares `kernelSources` (`scripts/lib/kernsrc.sh`) with `build-packages.sh` and no longer writes `modules.map` and `versions`.
+- `packages.yml` of `spagu/freebsd-raspberry` is removed (separate commit there); the secret `PKG_SIGNING_KEY` there is no longer used.
+
+### Removed
+
+- `scripts/lib/pkgmanifest.sh`, `pkgstage.sh`, `pkgversion.sh` and `pkgLicences` of `components.conf` (the manifest, staging and snapshot-version code of the old package path).
+
 ### Fixed
 
 - `make vm-image` checks the free space of the host disk before the VM starts (`VM_MIN_FREE_GB`, default 15): a full disk on the Mac killed qemu halfway through the first build.

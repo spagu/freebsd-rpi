@@ -6,22 +6,30 @@
 #   make image RELEASE=15.1      out/freebsd-rpi-15.1-1.img (FreeBSD, root)
 #   make image USB_DEVICE=serial Zero 2 W USB device mode (serial|net|serialnet)
 #   make test                    host tests (any POSIX sh)
+#   make packages RELEASE=15.1  one pkg per driver repository (after modules)
+#   make repo RELEASE=15.1      signed repository tree in out/site (SIGNING_KEY=file)
 #   make licences                licence texts and entries (STAGE=work/15.1: also staged files)
 #   make lint                    shellcheck of every script
 
 RELEASE ?= 15.1
 BUILD ?= 1
 USB_DEVICE ?= off
-SCRIPTS = scripts/*.sh scripts/lib/*.sh tests/run.sh tests/sh/*.sh files/rpi_boards.sh files/rc.d/rpi_modules
+SCRIPTS = scripts/*.sh scripts/lib/*.sh tests/run.sh tests/sh/*.sh files/rpi_boards.sh files/rc.d/rpi_modules files/freebsd-rpi-update
 
 help:
-	@sed -n '3,10p' Makefile | sed 's/^# *//'
+	@sed -n '3,12p' Makefile | sed 's/^# *//'
 
 fetch:
 	sh scripts/fetch.sh $(RELEASE)
 
 modules:
 	sh scripts/build-modules.sh $(RELEASE)
+
+packages:
+	sh scripts/build-packages.sh $(RELEASE)
+
+repo:
+	sh scripts/publish-repo.sh $(RELEASE)
 
 image:
 	USB_DEVICE=$(USB_DEVICE) sh scripts/build-image.sh $(RELEASE) $(BUILD)
@@ -43,4 +51,4 @@ clean:
 distclean: clean
 	rm -rf cache
 
-.PHONY: help fetch modules image all licences test lint clean distclean
+.PHONY: help fetch modules packages repo image all licences test lint clean distclean

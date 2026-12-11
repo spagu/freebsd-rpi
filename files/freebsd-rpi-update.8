@@ -1,0 +1,87 @@
+.\" SPDX-License-Identifier: BSD-2-Clause
+.\" Copyright (c) 2026 The freebsd-rpi authors
+.Dd December 11, 2026
+.Dt FREEBSD-RPI-UPDATE 8
+.Os
+.Sh NAME
+.Nm freebsd-rpi-update
+.Nd update the freebsd-rpi driver packages only
+.Sh SYNOPSIS
+.Nm
+.Op Fl n
+.Op Fl l
+.Sh DESCRIPTION
+The
+.Nm
+utility upgrades the driver packages
+.Pq Pa freebsd-rpi-*-kmod
+from the
+.Xr pkg 8
+repository
+.Dq freebsd-rpi ,
+defined in
+.Pa /usr/local/etc/pkg/repos/freebsd-rpi.conf .
+Nothing else is upgraded: the base system and the other packages keep their versions.
+Afterwards it runs
+.Xr kldxref 8
+on
+.Pa /boot/modules
+and names the loaded modules whose file changed.
+Those run the old code until they are unloaded with
+.Xr kldunload 8
+and loaded again, or the system is rebooted.
+.Pp
+The repository URL may use any scheme
+.Xr pkg 8
+supports
+.Pq Li https , file , ssh ;
+the catalogue is verified with the public key
+.Pa /usr/local/etc/pkg/keys/freebsd-rpi.pub .
+.Pp
+The options are as follows:
+.Bl -tag -width indent
+.It Fl n
+Dry run: show what would be upgraded, change nothing.
+.It Fl l
+List the installed and the available version of each driver package.
+.El
+.Sh ENVIRONMENT
+.Bl -tag -width ".Ev RPI_PATTERN"
+.It Ev RPI_REPO
+Repository name, default
+.Dq freebsd-rpi .
+.It Ev RPI_PATTERN
+Package glob, default
+.Dq freebsd-rpi-*-kmod .
+.It Ev RPI_MODDIR
+Module directory, default
+.Pa /boot/modules .
+.El
+.Sh EXIT STATUS
+.Bl -tag -width indent
+.It 0
+Done; no loaded module changed (also after
+.Fl n
+and
+.Fl l ) .
+.It 1
+Error: not root, the repository cannot be read, or
+.Xr pkg 8
+failed.
+.It 2
+Usage error.
+.It 3
+Upgraded; at least one loaded module has a new file and needs a reload or a reboot.
+.El
+.Sh FILES
+.Bl -tag -width ".Pa /usr/local/etc/pkg/repos/freebsd-rpi.conf"
+.It Pa /usr/local/etc/pkg/repos/freebsd-rpi.conf
+Repository definition.
+.It Pa /usr/local/etc/pkg/keys/freebsd-rpi.pub
+Public key of the repository.
+.El
+.Sh SEE ALSO
+.Xr kldstat 8 ,
+.Xr kldxref 8 ,
+.Xr pkg 8 ,
+.Xr pkg.conf 5

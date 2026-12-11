@@ -14,6 +14,7 @@ mktmp
 . "$REPO/scripts/lib/release.sh"
 . "$REPO/scripts/components.conf"
 . "$REPO/scripts/lib/stage.sh"
+. "$REPO/scripts/lib/pkgimage.sh"
 BIN=$WORK/bin
 PATH=$BIN:$PATH
 releaseSet 15.1

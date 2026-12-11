@@ -1,0 +1,82 @@
+#!/bin/sh
+# SPDX-License-Identifier: BSD-2-Clause
+#
+# Copyright (c) 2026 The freebsd-rpi authors
+#
+# Update only the freebsd-rpi driver packages (freebsd-rpi-*-kmod) from the
+# pkg repository "freebsd-rpi"; the base system and other packages are not
+# touched.  See freebsd-rpi-update(8).
+#
+#   freebsd-rpi-update [-n] [-l]
+#
+# Environment (for tests and special setups): RPI_REPO (repository name,
+# default freebsd-rpi), RPI_PATTERN (package glob), RPI_MODDIR (/boot/modules).
+# Exit codes: 0 done, nothing to reload; 1 error (pkg failed, not root);
+# 2 usage; 3 updated, loaded modules changed: reload them or reboot.
+set -u
+repoName=${RPI_REPO:-freebsd-rpi}
+pattern=${RPI_PATTERN:-freebsd-rpi-*-kmod}
+modDir=${RPI_MODDIR:-/boot/modules}
+
+usage() { echo "usage: freebsd-rpi-update [-n] [-l]" >&2; exit 2; }
+fail() { echo "freebsd-rpi-update: $*" >&2; exit 1; }
+
+# loadedSums: "module checksum" of every loaded module that has a file in
+# modDir, sorted; compared before and after the upgrade.
+loadedSums() {
+	kldstat | awk 'NR > 1 { print $5 }' | sort -u | while read -r lsName; do
+		[ -f "$modDir/$lsName" ] || continue
+		echo "$lsName $(sha256 -q "$modDir/$lsName")"
+	done
+}
+
+# listPackages: installed and available version of each driver package.
+listPackages() {
+	pkg update -q -r "$repoName" || fail "cannot read repository $repoName"
+	echo "installed:"
+	pkg query -g '  %n %v' "$pattern"
+	echo "available:"
+	pkg rquery -g -r "$repoName" '  %n %v' "$pattern" || fail "pkg rquery failed"
+}
+
+# upgradePackages DRYRUN: pkg upgrade restricted to the driver packages.
+upgradePackages() {
+	if [ "$1" = 1 ]; then
+		pkg upgrade -g -n -r "$repoName" "$pattern"
+	else
+		pkg upgrade -g -y -r "$repoName" "$pattern"
+	fi
+}
+
+# reportReload BEFORE AFTER: name the loaded modules whose file changed.
+reportReload() {
+	changed=$(printf '%s\n' "$2" | while read -r rrName rrSum; do
+		printf '%s\n' "$1" | grep -qxF "$rrName $rrSum" || echo "$rrName"
+	done)
+	[ -n "$changed" ] || return 0
+	echo "loaded modules with a new file (kldunload and kldload them, or reboot):"
+	echo "$changed" | sed 's/^/  /'
+	return 3
+}
+
+dryRun=0
+list=0
+while getopts nl opt; do
+	case $opt in
+	n) dryRun=1 ;;
+	l) list=1 ;;
+	*) usage ;;
+	esac
+done
+shift $((OPTIND - 1))
+[ $# -eq 0 ] || usage
+
+[ "$list" = 1 ] && { listPackages; exit $?; }
+[ "$dryRun" = 1 ] || [ "$(id -u)" = 0 ] || fail "run as root"
+pkg update -q -r "$repoName" || fail "cannot read repository $repoName"
+before=$(loadedSums)
+upgradePackages "$dryRun" || fail "pkg upgrade failed"
+[ "$dryRun" = 1 ] && exit 0
+kldxref "$modDir" || fail "kldxref failed"
+reportReload "$before" "$(loadedSums)"
+exit $?

@@ -26,6 +26,8 @@ stageRoot() {
 	install -m 0444 "$dir"/firmware/* "$1/boot/firmware/"
 	install -m 0444 "$dir"/firmware-bt/* "$1/usr/local/share/rpibt/firmware/"
 	kldxref "$1/boot/modules"
+	stagePkgRepo "$1"
+	stageUpdateTool "$1"
 	# Same accounts as the stock FreeBSD RPI image: change both passwords.
 	echo root | pw -R "$1" usermod root -h 0
 	pw -R "$1" useradd freebsd -m -G wheel -s /bin/sh -c "FreeBSD user"

@@ -76,6 +76,7 @@ Scripts written, host tests pass, not yet run on a FreeBSD host. Full instructio
 ```sh
 make fetch RELEASE=15.1      # pkgbase, rpi-firmware, u-boot, Pi 5 UEFI into cache/15.1
 make modules RELEASE=15.1    # driver modules against FreeBSD-src-sys 15.1 (arm64 host)
+# RELEASE_BUILD=1 make modules RELEASE=15.1   stops on a driver ref without a SHA-256
 make image RELEASE=15.1      # out/freebsd-rpi-15.1-1.img and its SHA-256 (root)
 make test lint               # host tests and shellcheck
 ```

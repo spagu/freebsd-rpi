@@ -54,6 +54,23 @@ stub "$BIN" fetch 'exit 1'
 out=$( (fetchChecked http://x/none "$WORK/d/none" "$abc") 2>&1) || true
 expectEq "fetchChecked download failure" "error: download failed: http://x/none" "$out"
 
+# fetchSource: pinned sum ok, mismatch stops, unpinned warns, release stops.
+stub "$BIN" fetch 'cp "$SERVE/$(basename "$4")" "$3"'
+out=$( (fetchSource http://x/good "$WORK/s/good" "$abc") 2>&1) && status=0 || status=$?
+expectEq "fetchSource pinned ok" "0 " "$status $out"
+out=$( (fetchSource http://x/bad "$WORK/s/bad" "$abc") 2>&1) && status=0 || status=$?
+expectEq "fetchSource mismatch stops" "1 error: checksum mismatch: http://x/bad" "$status $out"
+out=$( (fetchSource http://x/good "$WORK/s/open" -) 2>&1) && status=0 || status=$?
+expectEq "fetchSource unpinned warns" "0 warning: unpinned, unchecked source: http://x/good" "$status $out"
+expectEq "fetchSource unpinned downloads" abc "$(cat "$WORK/s/open")"
+out=$( (RELEASE_BUILD=1 fetchSource http://x/good "$WORK/s/rel" -) 2>&1) && status=0 || status=$?
+expectEq "fetchSource unpinned stops in a release build" "1 error: unpinned source in a release build (RELEASE_BUILD=1): http://x/good" "$status $out"
+[ ! -e "$WORK/s/rel" ] && check ok "release build downloads nothing" || check fail "release build downloaded"
+stub "$BIN" fetch 'exit 1'
+out=$( (fetchSource http://x/none "$WORK/s/none" -) 2>&1) && status=0 || status=$?
+expectEq "fetchSource unpinned download failure" "1 warning: unpinned, unchecked source: http://x/none
+error: download failed: http://x/none" "$status $out"
+
 # writeRepos and pkgFor for 16.0.
 releaseSet 16.0
 writeRepos "$WORK/r/repos"

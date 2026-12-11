@@ -43,11 +43,11 @@ All pins are in [scripts/components.conf](../scripts/components.conf).
 | Raspberry Pi firmware (`start*.elf`, `fixup*.dat`, DTBs, overlays) | port `sysutils/rpi-firmware`, `FreeBSD:<major>:aarch64/quarterly` | pkg, keys `/usr/share/keys/pkg` |
 | `u-boot.bin` (Pi 3 B, Pi 4, Pi 400, Zero 2 W) | port `sysutils/u-boot-rpi-arm64`, same repository | pkg |
 | `RPI_EFI.fd` and `bcm2712-rpi-5-b.dtb` (Pi 5) | `worproject/rpi5-uefi` release v0.3, `RPi5_UEFI_Release_v0.3.zip` | SHA-256 in `components.conf` |
-| Driver modules | `spagu/freebsd-rpi-{wifi,bt,audio,soc,rp1,fan}`, source archive at the pinned ref | built from source |
+| Driver modules | `spagu/freebsd-rpi-{wifi,bt,audio,soc,rp1,fan}`, source archive at the pinned ref | built from source; archive SHA-256 in `components.conf` |
 | Wi-Fi firmware | `tools/fetch-firmware.sh` of freebsd-rpi-wifi, one set per board | SHA-256 in that repository |
 | Bluetooth firmware | `tools/fetch-firmware.sh` of freebsd-rpi-bt | SHA-256 in that repository |
 
-The driver refs are `main` until each repository has a release tag; a ref of `main` is not reproducible, so a release image pins tags.
+`driverRepos` in `components.conf` has one line per repository: `repository ref sha256 make-targets`. A repository with a release tag is pinned to it, and `build-modules.sh` checks the source archive against the SHA-256 (`sha256sum` of `https://github.com/spagu/<repository>/archive/<tag>.tar.gz`); a mismatch stops the build. Pinned now: `freebsd-rpi-wifi` v0.22.20, `freebsd-rpi-rp1` v0.1.0. The others have no tag yet and stay on `main` with sha256 `-`: not checked, not reproducible, and `build-modules.sh` warns. A ref of `main` is not allowed in a release image: `RELEASE_BUILD=1 make modules RELEASE=15.1` stops on any unpinned ref.
 
 ## Step 1: fetch
 

@@ -4,8 +4,13 @@ All notable changes. Format: [Keep a Changelog](https://keepachangelog.com/en/1.
 
 ## [Unreleased]
 
+### Fixed
+
+- `pkg -r ROOT install` failed with "Repository FreeBSD-base cannot be opened" (modules step; the image step makes the same call): pkg looks for the signing keys and the catalogue under ROOT. `pkgRootPrepare` copies `/usr/share/keys/pkgbase-<major>` into ROOT and updates the FreeBSD-base catalogue there; used by `build-modules.sh` and `stageRoot`.
+
 ### Added
 
+- `make vm-image`, `make vm-shell`, `make vm-clean` and `scripts/vm/` (Dockerfile, `vm.sh`, `vmctl.sh`, `vmdisk.sh`, `guest.sh`): the whole build in a FreeBSD arm64 VM under qemu, from Linux or macOS with docker. The official `BASIC-CLOUDINIT` VM image is checked against its published `CHECKSUM.SHA256`, an ssh key is injected through a NoCloud seed, the repository is copied in and `fetch`, `modules`, `image` run as root; the image and its SHA-256 come back to `./out`. Disk and cache persist in `./vm`; knobs `VM_RELEASE`, `VM_CPUS`, `VM_MEM`, `VM_DISK_GB`, `VM_SSH_PORT`, `VM_BOOT_WAIT`. Native mode without docker on macOS arm64 (`-accel hvf -cpu host`, Homebrew edk2 firmware, `mkisofs`), KVM on aarch64 Linux, selected by `uname` in `scripts/vm/vmhost.sh` (`VM_MODE`, `VM_FW_DIR`); `sha256Of` falls back to `shasum`. Host tests in `tests/sh/test_vm.sh`; `.dockerignore`.
 - Licence texts of every component in `licences/` (FreeBSD, this repository and the driver modules, Raspberry Pi firmware, PSCI monitor `armstub8*.bin`, u-boot v2026.10, Pi 5 UEFI v0.3 with EDK2, TF-A and its device tree, Wi-Fi and Bluetooth firmware), `licences/README.md` (files, version or commit, source URL, licence, what it allows; GPL source duty for `u-boot.bin` and the device trees) and `licences/manifest` (image path to component).
 - `scripts/check-licences.sh [STAGE]` and `make licences`: texts and sections per component, no stray directory, and every staged firmware, module and FAT file in the manifest; `build-image.sh` runs it after staging. Host tests in `tests/sh/test_licences.sh`.
 - Driver repositories are pinned to release tags with the SHA-256 of the source archive (`driverRepos`: `repository ref sha256 targets`; wifi v0.22.20, rp1 v0.1.0); `main` with sha256 `-` warns, and `RELEASE_BUILD=1` makes it an error.

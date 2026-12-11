@@ -1,0 +1,13 @@
+# The VM container needs only scripts/vm and scripts/lib/common.sh.
+.git
+vm
+cache
+work
+out
+*.img
+*.img.xz
+*.sha256
+tests
+docs
+licences
+files

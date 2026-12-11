@@ -34,7 +34,7 @@ work=$dir/drivers
 
 say "kernel sources: FreeBSD-src-sys $1"
 if [ ! -d "$src/usr/src/sys/kern" ]; then
-	mkdir -p "$src"
+	pkgRootPrepare "$dir" "$src"
 	pkgFor "$dir" -r "$src" install -r FreeBSD-base FreeBSD-src-sys
 fi
 sysdir=$(cd "$src/usr/src/sys" && pwd)

@@ -91,7 +91,7 @@ The image gets `dtoverlay=dwc2,dr_mode=peripheral` in `[pi02]` of `config.txt` (
 
 ## Build
 
-Scripts written, host tests pass, not yet run on a FreeBSD host. Full instructions, the source of every part and the hosts needed: [docs/BUILD.md](docs/BUILD.md).
+No image has been built to the end yet **[U]**: the first `make vm-image` run was stopped after the VM booted and the build started. Full instructions, the source of every part and the hosts needed: [docs/BUILD.md](docs/BUILD.md).
 
 ```sh
 make fetch RELEASE=15.1      # pkgbase, rpi-firmware, u-boot, Pi 5 UEFI into cache/15.1
@@ -100,6 +100,8 @@ make modules RELEASE=15.1    # driver modules against FreeBSD-src-sys 15.1 (arm6
 make image RELEASE=15.1      # out/freebsd-rpi-15.1-1.img and its SHA-256 (root)
 make test lint               # host tests and shellcheck
 ```
+
+No FreeBSD machine? On Linux or macOS with docker, `make vm-image RELEASE=15.1` runs the same three steps in a FreeBSD arm64 VM under qemu and leaves `out/freebsd-rpi-15.1-1.img` and its SHA-256 on the host (slow on x86-64, where qemu emulates aarch64; on an Apple silicon Mac it runs natively with HVF after `brew install qemu xz` **[U]**, later runs reuse the VM disk and cache in `./vm`); `make vm-shell` opens a root shell in it. Knobs (`VM_CPUS`, `VM_MEM`, `VM_DISK_GB`, `VM_RELEASE`, `USB_DEVICE`, `RELEASE_BUILD`): [docs/BUILD.md](docs/BUILD.md#build-on-linux-or-macos-with-a-freebsd-vm).
 
 The image is assembled with `makefs` and `mkimg`, which are not architecture bound. CI runs cost minutes: images are built on a tag, not on every push.
 

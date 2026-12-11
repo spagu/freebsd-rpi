@@ -7,3 +7,6 @@
 *.sha256
 # Firmware and package downloads
 /cache/
+
+# VM build: disk, key, cache of the FreeBSD VM
+/vm/

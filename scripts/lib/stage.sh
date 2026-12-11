@@ -11,7 +11,7 @@
 
 # stageRoot ROOT: base system, settings, modules, firmware, users, licences.
 stageRoot() {
-	mkdir -p "$1"
+	pkgRootPrepare "$dir" "$1"
 	# shellcheck disable=SC2086 # one word per package
 	pkgFor "$dir" -r "$1" install -r FreeBSD-base $basePackages
 	install -m 0644 "$repo/files/fstab" "$1/etc/fstab"

@@ -5,6 +5,9 @@
 #   make modules RELEASE=15.1    driver modules (FreeBSD arm64 host)
 #   make image RELEASE=15.1      out/freebsd-rpi-15.1-1.img (FreeBSD, root)
 #   make image USB_DEVICE=serial Zero 2 W USB device mode (serial|net|serialnet)
+#   make vm-image RELEASE=15.1   whole build in a FreeBSD VM (docker on Linux, native qemu on macOS arm64)
+#   make vm-shell                root shell in that VM (VM_CMD=... runs one command)
+#   make vm-clean                delete the VM disk and its cache (./vm)
 #   make test                    host tests (any POSIX sh)
 #   make licences                licence texts and entries (STAGE=work/15.1: also staged files)
 #   make lint                    shellcheck of every script
@@ -12,10 +15,10 @@
 RELEASE ?= 15.1
 BUILD ?= 1
 USB_DEVICE ?= off
-SCRIPTS = scripts/*.sh scripts/lib/*.sh tests/run.sh tests/sh/*.sh files/rpi_boards.sh files/rc.d/rpi_modules
+SCRIPTS = scripts/*.sh scripts/lib/*.sh scripts/vm/*.sh tests/run.sh tests/sh/*.sh files/rpi_boards.sh files/rc.d/rpi_modules
 
 help:
-	@sed -n '3,10p' Makefile | sed 's/^# *//'
+	@sed -n '3,13p' Makefile | sed 's/^# *//'
 
 fetch:
 	sh scripts/fetch.sh $(RELEASE)
@@ -27,6 +30,12 @@ image:
 	USB_DEVICE=$(USB_DEVICE) sh scripts/build-image.sh $(RELEASE) $(BUILD)
 
 all: fetch modules image
+
+vm-image:
+	USB_DEVICE=$(USB_DEVICE) sh scripts/vm/vm.sh build $(RELEASE) $(BUILD)
+
+vm-shell:
+	sh scripts/vm/vm.sh shell $(VM_CMD)
 
 licences:
 	sh scripts/check-licences.sh $(STAGE)
@@ -43,4 +52,7 @@ clean:
 distclean: clean
 	rm -rf cache
 
-.PHONY: help fetch modules image all licences test lint clean distclean
+vm-clean:
+	rm -rf vm
+
+.PHONY: help fetch modules image vm-image vm-shell vm-clean all licences test lint clean distclean

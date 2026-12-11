@@ -1,6 +1,6 @@
 # Building the image
 
-How the image of one FreeBSD release is built, step by step, and where every file in it comes from. The scripts are written and pass their host tests. No image has been built on a FreeBSD host yet, so every step below is **[U]** until the first build: the check is that step run on a FreeBSD host.
+How the image of one FreeBSD release is built, step by step, and where every file in it comes from. The scripts pass their host tests. No image has been built to the end yet **[U]**: a first run in the FreeBSD 15.1-RELEASE arm64 VM ([Build on Linux or macOS with a FreeBSD VM](#build-on-linux-or-macos-with-a-freebsd-vm)) booted the VM, reached ssh and started the build, and was stopped before an image was written. The check is `make vm-image` to the end, then a card in each board.
 
 ## Overview
 
@@ -19,6 +19,62 @@ make fetch RELEASE=15.1
 make modules RELEASE=15.1
 make image RELEASE=15.1 BUILD=1
 ```
+
+## Build on Linux or macOS with a FreeBSD VM
+
+The scripts need FreeBSD (`pkg` with pkgbase, `fetch`, `makefs`, `mkimg`, `kldxref`, `pw`) and an aarch64 host for the modules. On Linux or macOS, with docker (Linux) or qemu (macOS) installed, `scripts/vm/` runs the whole build in a FreeBSD arm64 VM:
+
+```sh
+make vm-image RELEASE=15.1 BUILD=1     # out/freebsd-rpi-15.1-1.img and .sha256
+make vm-shell                          # root shell in the VM (VM_CMD="uname -a" runs one command)
+make vm-clean                          # delete ./vm (VM disk and cache)
+```
+
+What happens (steps 1 to 5 seen on x86-64 Linux with docker, no KVM for aarch64 **[M]**; step 6 and a whole run **[U]**):
+
+1. `scripts/vm/vm.sh` builds the container of `scripts/vm/Dockerfile` (Debian with qemu, UEFI firmware, `genisoimage`, `openssh-client`) and runs `scripts/vm/vmctl.sh` in it, with `./vm` mounted as `/vm`, the repository read-only as `/repo` and `./out` as `/out`.
+2. `vmdisk.sh` downloads `FreeBSD-<VM_RELEASE>-arm64-aarch64-BASIC-CLOUDINIT-ufs.qcow2.xz` from `download.freebsd.org/releases/VM-IMAGES`, checks it against the `CHECKSUM.SHA256` published next to it (the checksum file itself arrives over TLS; it is not signed here), unpacks it to `vm/disk.qcow2` and grows it to `VM_DISK_GB`. Later runs reuse the disk, and with it the package, source and driver cache in `/root/cache`.
+3. A throwaway ssh key (`vm/id_ed25519`) goes to root through a NoCloud seed (`vm/seed.iso`, label `cidata`, read by nuageinit at the first boot).
+4. qemu boots the VM (machine `virt`, `-cpu max`, TCG, virtio disk and network, ssh forwarded to 127.0.0.1:`VM_SSH_PORT` inside the container; console in `vm/console.log`). The first boot upgrades the base system and takes several minutes; later boots are shorter.
+5. The repository is copied into the VM (`/root/freebsd-rpi`, without `.git`, `vm`, `cache`, `work`, `out`) and `scripts/vm/guest.sh` runs `make fetch`, `make modules`, `make image` as root with `CACHE=/root/cache`, `WORK=/root/work`, `OUT=/root/out`.
+6. `/root/out` is copied to `./out`, the guest is powered off, and the files in `./vm` and `./out` are given back to your user.
+
+### Native on macOS with Apple silicon, and KVM on aarch64 Linux
+
+`vm.sh` picks the way to run qemu from `uname -s` and `uname -m` (`scripts/vm/vmhost.sh`):
+
+| Host | Mode | qemu accelerator | Speed |
+| --- | --- | --- | --- |
+| Linux x86-64 | docker | `-accel tcg -cpu max` (emulation) **[M]** | slow: the first boot alone took about 13 minutes; a whole build is not timed **[U]** |
+| macOS arm64 (M1 and later) | native, no docker | `-accel hvf -cpu host` **[U]** | close to native speed, expected several times faster |
+| Linux aarch64 with `/dev/kvm` | docker, `--device /dev/kvm` | `-accel kvm -cpu host` **[U]** | close to native speed |
+| anything else | docker | TCG | slow |
+
+On macOS docker runs a Linux VM without HVF, so qemu inside a container would fall back to emulation; the script therefore runs `vmctl.sh` directly on the Mac. Install the tools once and use the same targets:
+
+```sh
+brew install qemu xz     # qemu-system-aarch64, UEFI files in $(brew --prefix)/share/qemu, xz; the seed ISO is made with hdiutil
+make vm-image RELEASE=15.1
+```
+
+The UEFI code and variable store are taken from `VM_FW_DIR` (default `$(brew --prefix)/share/qemu`: `edk2-aarch64-code.fd`, `edk2-arm-vars.fd`; on Debian and Ubuntu `/usr/share/AAVMF`). `VM_MODE=docker|native` overrides the choice. The macOS path is written from the qemu and Homebrew documentation and covered by host tests with a stubbed `uname`; it has not been run on a Mac **[U]**: the check is `make vm-image` on an Apple silicon Mac.
+
+A `make vm-shell` that is already running a VM is reused by a second `vmctl.sh shell` in the same container (`docker exec`); a VM is never started twice on one port.
+
+| Knob | Default | Meaning |
+| --- | --- | --- |
+| `RELEASE`, `BUILD` | 15.1, 1 | release and build number of the image |
+| `USB_DEVICE`, `RELEASE_BUILD` | off, unset | passed to the build, see below |
+| `VM_RELEASE` | `15.1-RELEASE` | FreeBSD VM image the build runs in (any directory of `VM-IMAGES` with a BASIC-CLOUDINIT image) |
+| `VM_CPUS`, `VM_MEM` | 12, 8G | qemu CPUs and memory; under TCG more CPUs make the driver builds faster |
+| `VM_DISK_GB` | 40 | virtual size of the VM disk, fixed when the disk is made (`make vm-clean` to change) |
+| `VM_SSH_PORT` | 2222 | ssh port inside the container |
+| `VM_BOOT_WAIT` | 1800 | seconds to wait for ssh before giving up |
+| `VM_MODE`, `VM_FW_DIR` | by host, Homebrew `share/qemu` | docker or native; UEFI files for native mode |
+| `VM_DIR`, `OUT` | `./vm`, `./out` | where the VM disk and the result live |
+| `VM_BASE_URL` | download.freebsd.org VM-IMAGES | mirror of the VM images |
+
+Time on the test machine (32 cores, TCG): first boot about 5 minutes, fetch about 3, modules about 25 (the six driver repositories compile under emulation), image under 5. A second run skips the downloads. Needs about 8 GB of memory and 10 GB of disk beyond the cache.
 
 ## Hosts
 
@@ -67,7 +123,7 @@ sh scripts/fetch.sh 15.1
 sh scripts/build-modules.sh 15.1
 ```
 
-1. Installs `FreeBSD-src-sys` of 15.1 into `cache/15.1/src`; `SYSDIR` points there.
+1. Installs `FreeBSD-src-sys` of 15.1 into `cache/15.1/src`; `SYSDIR` points there. `pkg -r ROOT` looks for the signing keys and the catalogue under ROOT, so `pkgRootPrepare` (`scripts/lib/common.sh`) first copies `/usr/share/keys/pkgbase-<major>` into ROOT and runs `pkg update -r FreeBSD-base` there; the image root is prepared the same way.
 2. For each driver repository: downloads the source at its ref and runs its make targets (`module`, `modules` or `all`, listed in `components.conf`). The log of a failed build is `cache/15.1/drivers/<repo>.log`.
 3. Copies every `.ko` into `cache/15.1/modules/`, except the diagnostic `rpibtmu` and `rpibtuart`.
 4. Wi-Fi firmware for each board (Pi 4, Pi 400, Pi 5, Zero 2 W, Pi 3 B) into `cache/15.1/firmware/` under the names `cywfm` asks for; Bluetooth patch files into `cache/15.1/firmware-bt/`.

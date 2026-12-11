@@ -17,12 +17,14 @@ need() {
 	done
 }
 
-# sha256Of FILE: the SHA-256 of FILE, on FreeBSD (sha256) or elsewhere (sha256sum).
+# sha256Of FILE: the SHA-256 of FILE, on FreeBSD (sha256), Linux (sha256sum) or macOS (shasum).
 sha256Of() {
 	if command -v sha256 > /dev/null 2>&1; then
 		sha256 -q "$1"
-	else
+	elif command -v sha256sum > /dev/null 2>&1; then
 		sha256sum "$1" | cut -d ' ' -f 1
+	else
+		shasum -a 256 "$1" | cut -d ' ' -f 1
 	fi
 }
 
@@ -83,4 +85,14 @@ pkgFor() {
 	pkg -R "$pkgDir/repos" -o ABI="$relAbi" -o IGNORE_OSVERSION=yes \
 	    -o ASSUME_ALWAYS_YES=yes \
 	    -o PKG_CACHEDIR="$pkgDir/pkg" "$@"
+}
+
+# pkgRootPrepare DIR ROOT: make ROOT ready for "pkgFor DIR -r ROOT install -r
+# FreeBSD-base": pkg looks for the signing keys and the repository catalogue
+# under ROOT, so copy the keys of the release there and update the catalogue
+# of FreeBSD-base into ROOT/var/db/pkg.
+pkgRootPrepare() {
+	mkdir -p "$2/usr/share/keys"
+	cp -R "${KEYS_DIR:-/usr/share/keys}/pkgbase-$relMajor" "$2/usr/share/keys/"
+	pkgFor "$1" -r "$2" update -r FreeBSD-base
 }

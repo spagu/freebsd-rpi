@@ -33,6 +33,12 @@ else
 	stub "$BIN" sha256 'echo fromSha256'
 	expectEq "sha256Of prefers sha256" fromSha256 "$(sha256Of "$WORK/abc")"
 	rm "$BIN/sha256"
+	# macOS: neither sha256 nor sha256sum, shasum -a 256.
+	hash -r
+	mkdir -p "$WORK/mac"
+	ln -s "$(command -v cut)" "$WORK/mac/cut"
+	stub "$WORK/mac" shasum 'echo "fromShasum  $3"'
+	expectEq "sha256Of falls back to shasum" fromShasum "$(PATH=$WORK/mac sha256Of "$WORK/abc")"
 fi
 
 # fetchChecked: stub fetch copies $SERVE/<basename of URL>.
@@ -80,4 +86,14 @@ expectIn "base keys of the major" "$WORK/r/repos/FreeBSD.conf" 'fingerprints: "/
 stub "$BIN" pkg 'echo "$*"'
 expectEq "pkgFor arguments" "-R $WORK/r/repos -o ABI=FreeBSD:16:aarch64 -o IGNORE_OSVERSION=yes -o ASSUME_ALWAYS_YES=yes -o PKG_CACHEDIR=$WORK/r/pkg update" \
     "$(pkgFor "$WORK/r" update)"
+
+# pkgRootPrepare: keys of the release into the root, catalogue update there.
+releaseSet 15.1
+mkdir -p "$WORK/k/pkgbase-15"
+echo key > "$WORK/k/pkgbase-15/trusted"
+export WORK
+stub "$BIN" pkg 'echo "$*" > "$WORK/pkg.args"'
+KEYS_DIR=$WORK/k pkgRootPrepare "$WORK/r" "$WORK/root"
+expectFile "pkgRootPrepare copies the keys" "$WORK/root/usr/share/keys/pkgbase-15/trusted"
+expectIn "pkgRootPrepare updates the base catalogue in the root" "$WORK/pkg.args" "-r $WORK/root update -r FreeBSD-base"
 finish

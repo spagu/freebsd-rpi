@@ -43,10 +43,14 @@ stub "$BIN" pkg 'while [ "$1" != -r ] || [ "$3" = FreeBSD-base ]; do shift; done
 stub "$BIN" kldxref 'echo "kldxref $*" >> "$LOG"'
 stub "$BIN" pw 'echo "pw $*" >> "$LOG"'
 LOG=$WORK/log
-export LOG
+mkdir -p "$WORK/keys/pkgbase-15"
+echo key > "$WORK/keys/pkgbase-15/trusted"
+KEYS_DIR=$WORK/keys
+export LOG KEYS_DIR
 root=$WORK/root
 (stageRoot "$root") && check ok "stageRoot runs" || check fail "stageRoot"
 expectIn "base packages installed" "$root/pkg.log" "$basePackages"
+expectFile "signing keys in the root for pkg" "$root/usr/share/keys/pkgbase-15/trusted"
 for f in etc/fstab etc/rc.conf boot/loader.conf boot/modules/cywfm.ko \
     "boot/firmware/brcmfmac43455-sdio.raspberrypi,5-model-b.bin" \
     usr/local/share/rpibt/firmware/BCM4345C0.hcd \

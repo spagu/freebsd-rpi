@@ -42,7 +42,7 @@ mkdir -p "$out"
 echo img > "$out/i.img"
 imageFinish "$out" i
 expectEq "image checksum" "sum i.img" "$(cat "$out/i.img.sha256")"
-expectIn "xz on all cores, original kept" "$LOG" "xz -T 0 -9 -k -f $out/i.img"
+expectIn "xz on all cores, original kept" "$LOG" "xz -T 0 --memlimit-compress=50% -9 -k -f $out/i.img"
 expectEq "compressed checksum" "sum i.img.xz" "$(cat "$out/i.img.xz.sha256")"
 rm -f "$out"/i.img.*
 : > "$LOG"

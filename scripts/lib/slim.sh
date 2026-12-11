@@ -27,6 +27,8 @@ rootFree() { echo "${ROOT_FREE:-5%}"; }
 
 # imageFinish OUT NAME: SHA-256 of OUT/NAME.img and, unless COMPRESS=none,
 # OUT/NAME.img.xz (all cores, the original kept) with its own SHA-256.
+# xz -9 needs about 670 MB per thread: the memory limit makes xz use fewer
+# threads instead of running the build VM out of memory.
 imageFinish() {
 	(cd "$1" && sha256 -r "$2.img" > "$2.img.sha256")
 	case ${COMPRESS:-xz} in
@@ -34,6 +36,6 @@ imageFinish() {
 	xz) ;;
 	*) die "COMPRESS must be xz or none, not: $COMPRESS" ;;
 	esac
-	xz -T 0 -9 -k -f "$1/$2.img"
+	xz -T 0 --memlimit-compress=50% -9 -k -f "$1/$2.img"
 	(cd "$1" && sha256 -r "$2.img.xz" > "$2.img.xz.sha256")
 }

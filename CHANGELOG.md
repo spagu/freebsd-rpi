@@ -6,6 +6,7 @@ All notable changes. Format: [Keep a Changelog](https://keepachangelog.com/en/1.
 
 ### Fixed
 
+- `.img.xz`: `xz -9` on all cores could take more memory than the 8 GB build VM has (the first full build on the M2 died at that step, ssh lost); xz now gets `--memlimit-compress=50%` and uses fewer threads instead.
 - `pkg -r ROOT install` failed with "Repository FreeBSD-base cannot be opened" (modules step; the image step makes the same call): pkg looks for the signing keys and the catalogue under ROOT. `pkgRootPrepare` copies `/usr/share/keys/pkgbase-<major>` into ROOT and updates the FreeBSD-base catalogue there; used by `build-modules.sh` and `stageRoot`.
 
 ### Fixed

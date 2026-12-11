@@ -5,7 +5,6 @@ One row = one session. Size S/M/L, model.
 - Hand-made universal card: stock 15.1 RPI image plus `RPI_EFI.fd` and a sectioned `config.txt`, boot it on the Pi 5, Pi 4, Zero 2 W and Pi 3 B. M, Sonnet
 - `rc.d/rpi_modules`: board detection and module sets, moved from the site's `install.sh`, with host tests. M, Sonnet
 - First real build of 15.1 on a FreeBSD host with `docs/BUILD.md`: run fetch, modules (Pi 5), image; fix what breaks (pkg flags for a foreign ABI, `pkg fetch -o` layout, `makefs`/`mkimg` options, `kldxref` on arm64 modules); boot the image on all boards. L, Opus
-- Pin driver repositories to release tags in `scripts/components.conf` once each has one, and check source archives by SHA-256. S, Sonnet
 - Package repository for 15.1 aarch64: module packages from the driver repositories into `FreeBSD:15:aarch64/kmods_1`, userland packages into `FreeBSD:15:aarch64`; build host, layout, signing, the release as a build parameter. L, Opus
 - Release 15.1: image, SHA-256, download page on the site; GPL sources next to the image (u-boot v2026.10 distfile with the port's patches and fragment, `raspberrypi/linux` archives of the device-tree commits in `licences/README.md`). S, Sonnet
 - FreeBSD 15.2: rebuild modules against 15.2 into `kmods_2`, image for 15.2, boot on all boards, release. M, Sonnet

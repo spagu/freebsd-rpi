@@ -13,7 +13,8 @@
 #
 #   scripts/build-modules.sh RELEASE
 #
-# Environment: CACHE (default ./cache).  Runs on FreeBSD arm64 (a Pi 5 or
+# Environment: CACHE (default ./cache); RELEASE_BUILD=1 stops on a driver
+# ref without a SHA-256 in components.conf (release images must be pinned).  Runs on FreeBSD arm64 (a Pi 5 or
 # any aarch64 host); run scripts/fetch.sh RELEASE first.
 set -eu
 here=$(cd "$(dirname "$0")" && pwd)
@@ -41,14 +42,14 @@ sysdir=$(cd "$src/usr/src/sys" && pwd)
 rm -rf "$work" "$dir/modules" "$dir/firmware" "$dir/firmware-bt"
 mkdir -p "$work" "$dir/modules" "$dir/firmware" "$dir/firmware-bt"
 
-# buildRepo NAME REF TARGETS: download the source at REF, run the targets.
+# buildRepo NAME REF SHA256 TARGETS: download the source at REF (checked by
+# SHA256, "-" = unpinned), run the targets.
 buildRepo() {
-	say "$1 at $2: make $3"
-	fetch -q -o "$work/$1.tar.gz" "https://github.com/$driverOwner/$1/archive/$2.tar.gz" ||
-	    die "download failed: $1 $2"
+	say "$1 at $2: make $4"
+	fetchSource "https://github.com/$driverOwner/$1/archive/$2.tar.gz" "$work/$1.tar.gz" "$3"
 	mkdir -p "$work/$1"
 	tar -xzf "$work/$1.tar.gz" -C "$work/$1" --strip-components 1
-	for target in $(echo "$3" | tr ',' ' '); do
+	for target in $(echo "$4" | tr ',' ' '); do
 		make -C "$work/$1" SYSDIR="$sysdir" "$target" > "$work/$1.log" 2>&1 ||
 		    die "$1: make $target failed, see $work/$1.log"
 	done
@@ -59,9 +60,9 @@ buildRepo() {
 	done
 }
 
-echo "$driverRepos" | while read -r repo ref targets; do
+echo "$driverRepos" | while read -r repo ref sum targets; do
 	[ -n "$repo" ] || continue
-	buildRepo "$repo" "$ref" "$targets"
+	buildRepo "$repo" "$ref" "$sum" "$targets"
 done
 
 say "Wi-Fi firmware"

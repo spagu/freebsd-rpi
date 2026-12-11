@@ -8,6 +8,7 @@ All notable changes. Format: [Keep a Changelog](https://keepachangelog.com/en/1.
 
 - Licence texts of every component in `licences/` (FreeBSD, this repository and the driver modules, Raspberry Pi firmware, PSCI monitor `armstub8*.bin`, u-boot v2026.10, Pi 5 UEFI v0.3 with EDK2, TF-A and its device tree, Wi-Fi and Bluetooth firmware), `licences/README.md` (files, version or commit, source URL, licence, what it allows; GPL source duty for `u-boot.bin` and the device trees) and `licences/manifest` (image path to component).
 - `scripts/check-licences.sh [STAGE]` and `make licences`: texts and sections per component, no stray directory, and every staged firmware, module and FAT file in the manifest; `build-image.sh` runs it after staging. Host tests in `tests/sh/test_licences.sh`.
+- Driver repositories are pinned to release tags with the SHA-256 of the source archive (`driverRepos`: `repository ref sha256 targets`; wifi v0.22.20, rp1 v0.1.0); `main` with sha256 `-` warns, and `RELEASE_BUILD=1` makes it an error.
 - README with the design of one image for the Pi 3 B, Pi 4, Pi 400, Zero 2 W and Pi 5; backlog.
 - Licence rule: every third-party file in the repository and the image comes with its description and full licence text (`licences/`), copied to the FAT partition and to `/usr/share/doc/freebsd-rpi/licences/`.
 - Pi 5 firmware honours the `[pi5]` section of `config.txt` (owner, on the test Pi 5).

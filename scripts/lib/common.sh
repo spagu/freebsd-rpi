@@ -38,6 +38,20 @@ fetchChecked() {
 	mv "$2.part" "$2"
 }
 
+# fetchSource URL FILE SUM: download a source archive.  A SUM is checked
+# (fetchChecked); "-" means unpinned: warn, or stop when RELEASE_BUILD=1,
+# because an unpinned ref is not reproducible.
+fetchSource() {
+	if [ "$3" != "-" ]; then
+		fetchChecked "$1" "$2" "$3"
+		return 0
+	fi
+	[ "${RELEASE_BUILD:-0}" != 1 ] || die "unpinned source in a release build (RELEASE_BUILD=1): $1"
+	printf 'warning: unpinned, unchecked source: %s\n' "$1" >&2
+	mkdir -p "$(dirname "$2")"
+	fetch -q -o "$2" "$1" || die "download failed: $1"
+}
+
 # writeRepos DIR: pkg repository files for the release set by releaseSet:
 # FreeBSD-base (pkgbase of this release) and FreeBSD-ports (quarterly).
 writeRepos() {

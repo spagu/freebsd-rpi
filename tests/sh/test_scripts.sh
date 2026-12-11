@@ -65,7 +65,7 @@ expectEq "build-modules.sh needs aarch64" "error: build modules on an aarch64 ho
 stub "$BIN" uname 'echo aarch64'
 run "$S/build-modules.sh" 16.0
 expectEq "build-modules.sh needs the cache" "error: no cache for 16.0: run scripts/fetch.sh 16.0 first" "$out"
-for c in makefs mkimg kldxref pw; do stub "$BIN" "$c" 'exit 0'; done
+for c in makefs mkimg kldxref pw xz sha256; do stub "$BIN" "$c" 'exit 0'; done
 stub "$BIN" id 'echo 1000'
 run "$S/build-image.sh" 15.1 2 3
 expectEq "build-image.sh takes at most two arguments" 1 "$status"

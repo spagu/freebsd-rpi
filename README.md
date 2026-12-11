@@ -16,7 +16,7 @@ Tags: **[M]** measured on a board, **[S]** read in the FreeBSD source tree of th
 ## Goals
 
 - One image for all supported boards. No per-board image.
-- Minimal: base system without debug files, tests, lib32 or documentation; target under 1 GB written [U].
+- Minimal: base system without debug files, tests, lib32 or documentation; the first build gave 566 MB written [M], download as `.img.xz`. A lite variant of a few tens of MB is planned (BACKLOG.md).
 - The drivers of the freebsd-rpi-* repositories installed as modules, loaded for the board found at boot.
 - The image file and its SHA-256 published as a release download.
 

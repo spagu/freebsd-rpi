@@ -139,9 +139,9 @@ sh scripts/build-image.sh 15.1 1
 3. **Accounts**: as in the stock RPI image, `root` with password `root` and `freebsd` (group wheel) with password `freebsd`. Change both at the first login.
 4. **FAT partition** (`work/15.1/efi`): firmware files and overlays as the stock image copies them, `u-boot.bin`, `RPI_EFI.fd` with the Pi 5 device tree of the same UEFI release, the FreeBSD loader as `EFI/BOOT/bootaa64.efi`, [files/config.txt](../files/config.txt), and `licences/`.
 5. **Staged files**: every file of the FAT partition, `/boot/modules`, `/boot/firmware` and `/usr/local/share/rpibt/firmware` must match a line of [licences/manifest](../licences/manifest); the build lists each file that does not and stops (`make licences STAGE=work/15.1` runs it alone).
-6. **File systems**: `makefs -t ffs` (label `rootfs`, 25% free) and `makefs -t msdos` (FAT16, 50 MB, label `EFI`).
+6. **File systems**: the pkg catalogue and package cache are removed from the root (the database of installed packages stays, for base upgrades on the board); `makefs -t ffs` (label `rootfs`, `ROOT_FREE` free space, default 5%: growfs gives the root the whole card at first boot, so free space in the image only makes the download bigger) and `makefs -t msdos` (FAT16, 50 MB, label `EFI`).
 7. **Image**: `mkimg` builds a BSD-labelled slice with the UFS partition, then an MBR with the FAT partition first and active, as the stock image. The root grows to the card at first boot (`growfs_enable`).
-8. Writes `out/freebsd-rpi-15.1-1.img` and its SHA-256.
+8. Writes `out/freebsd-rpi-15.1-1.img`, the download copy `out/freebsd-rpi-15.1-1.img.xz` (`xz -9`, all cores; `COMPRESS=none` skips it) and a SHA-256 file for each. The first build on an Apple M2, with 25% free space, gave a 566 MB image **[M]** (owner); the size with 5% and the size of the `.xz` are not measured yet **[U]**.
 
 ## Package repository and driver updates
 

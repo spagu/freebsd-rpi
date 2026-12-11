@@ -27,6 +27,10 @@ stageRoot() {
 	install -m 0644 "$repo/files/fstab" "$1/etc/fstab"
 	install -m 0644 "$repo/files/rc.conf" "$1/etc/rc.conf"
 	install -m 0644 "$repo/files/loader.conf" "$1/boot/loader.conf"
+	# Board detection and module sets: rc script plus its library.
+	mkdir -p "$1/etc/rc.d" "$1/usr/local/share/freebsd-rpi"
+	install -m 0555 "$repo/files/rc.d/rpi_modules" "$1/etc/rc.d/rpi_modules"
+	install -m 0444 "$repo/files/rpi_boards.sh" "$1/usr/local/share/freebsd-rpi/boards.sh"
 	mkdir -p "$1/boot/efi" "$1/boot/modules" "$1/boot/firmware" "$1/usr/local/share/rpibt/firmware"
 	install -m 0555 "$dir"/modules/*.ko "$1/boot/modules/"
 	install -m 0444 "$dir"/firmware/* "$1/boot/firmware/"

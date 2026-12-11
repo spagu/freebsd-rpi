@@ -61,9 +61,12 @@ expectIn "base packages installed" "$root/pkg.log" "$basePackages"
 for f in etc/fstab etc/rc.conf boot/loader.conf boot/modules/cywfm.ko \
     "boot/firmware/brcmfmac43455-sdio.raspberrypi,5-model-b.bin" \
     usr/local/share/rpibt/firmware/BCM4345C0.hcd \
+    etc/rc.d/rpi_modules usr/local/share/freebsd-rpi/boards.sh \
     usr/share/doc/freebsd-rpi/licences/README.md; do
 	expectFile "root has $f" "$root/$f"
 done
+expectEq "rc script is executable, mode 555" 555 "$(stat -c %a "$root/etc/rc.d/rpi_modules" 2> /dev/null || stat -f %Lp "$root/etc/rc.d/rpi_modules")"
+expectIn "rpi_modules enabled in rc.conf" "$root/etc/rc.conf" 'rpi_modules_enable="YES"'
 expectIn "kldxref on the modules" "$LOG" "kldxref $root/boot/modules"
 expectIn "freebsd user" "$LOG" "pw -R $root useradd freebsd -m -G wheel"
 

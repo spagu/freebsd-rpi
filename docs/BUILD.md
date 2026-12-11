@@ -79,7 +79,7 @@ sh scripts/build-image.sh 15.1 1
 ```
 
 1. **Licence check**: every component in `licenceComponents` needs `licences/<name>/LICENCE` and an entry in `licences/README.md`, or the build stops. Until the licence work in the backlog is done, this step fails on purpose.
-2. **Root file system** (`work/15.1/root`): pkgbase install with `pkg -r`; `files/fstab`, `files/rc.conf`, `files/loader.conf`; modules to `/boot/modules` (then `kldxref`), Wi-Fi firmware to `/boot/firmware`, Bluetooth firmware to `/usr/local/share/rpibt/firmware`; licences to `/usr/share/doc/freebsd-rpi/licences`.
+2. **Root file system** (`work/15.1/root`): pkgbase install with `pkg -r`; `files/fstab`, `files/rc.conf`, `files/loader.conf`; `files/rc.d/rpi_modules` to `/etc/rc.d` (mode 0555) with its library `files/rpi_boards.sh` to `/usr/local/share/freebsd-rpi/boards.sh`; modules to `/boot/modules` (then `kldxref`), Wi-Fi firmware to `/boot/firmware`, Bluetooth firmware to `/usr/local/share/rpibt/firmware`; licences to `/usr/share/doc/freebsd-rpi/licences`.
 3. **Accounts**: as in the stock RPI image, `root` with password `root` and `freebsd` (group wheel) with password `freebsd`. Change both at the first login.
 4. **FAT partition** (`work/15.1/efi`): firmware files and overlays as the stock image copies them, `u-boot.bin`, `RPI_EFI.fd` with the Pi 5 device tree of the same UEFI release, the FreeBSD loader as `EFI/BOOT/bootaa64.efi`, [files/config.txt](../files/config.txt), and `licences/`.
 5. **File systems**: `makefs -t ffs` (label `rootfs`, 25% free) and `makefs -t msdos` (FAT16, 50 MB, label `EFI`).
@@ -109,7 +109,7 @@ dd if=out/freebsd-rpi-15.1-1.img of=/dev/da0 bs=1m conv=sync status=progress
 ## Tests
 
 ```sh
-make test    # host tests, any POSIX sh: release table, helpers, staging, scripts, config.txt
+make test    # host tests, any POSIX sh: release table, helpers, staging, scripts, config.txt, board detection and module sets (`test_rpi_modules.sh`, stub `sysctl`, `kenv`, `kldload`)
 make lint    # shellcheck
 ```
 

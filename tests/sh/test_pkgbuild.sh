@@ -22,7 +22,7 @@ expectEq "name" freebsd-rpi-wifi-kmod "$(pkgNameOf freebsd-rpi-wifi)"
 expectEq "tag version" 0.22.20 "$(pkgVersionOf v0.22.20 /none)"
 git init -q "$WORK/src" && echo x > "$WORK/src/f"
 git -C "$WORK/src" add f
-git -C "$WORK/src" -c user.name=t -c user.email=t@t commit -q -m c
+git -C "$WORK/src" -c user.name=t -c user.email=t@t -c commit.gpgsign=false commit -q -m c
 sha=$(git -C "$WORK/src" rev-parse HEAD)
 git -C "$WORK/src" archive --format=tar.gz HEAD > "$WORK/main.tar.gz"
 expectEq "commit of archive" "$sha" "$(commitOfArchive "$WORK/main.tar.gz")"

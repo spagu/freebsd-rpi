@@ -12,6 +12,8 @@
 NAME=vm
 . "$(dirname "$0")/lib.sh"
 mktmp
+# The space check has its own test below; elsewhere the host disk does not matter.
+export VM_MIN_FREE_GB=0
 BIN=$WORK/bin
 S=$REPO/scripts/vm
 export WORK LOG="$WORK/log" PATH="$BIN:$PATH"
@@ -262,10 +264,15 @@ expectEq "no ISO tool stops" "1 error: missing command: genisoimage, mkisofs or 
 
 # --- vm.sh --------------------------------------------------------------
 mkdir -p "$WORK/nodocker"
-for t in dirname mkdir; do ln -s "$(command -v $t)" "$WORK/nodocker/$t"; done
+for t in dirname mkdir df awk; do ln -s "$(command -v $t)" "$WORK/nodocker/$t"; done
 out=$(VM_MODE=docker PATH=$WORK/nodocker /bin/sh "$S/vm.sh" build 15.1 2>&1) && st=0 || st=$?
 expectEq "vm.sh needs docker" "1 error: missing command: docker" "$st $out"
 stub "$BIN" docker 'echo "docker $*" >> "$LOG"'
+# Host disk space: checked before anything starts.
+out=$(VM_MODE=docker VM_DIR="$WORK/hvm" VM_MIN_FREE_GB=99999999 sh "$S/vm.sh" build 15.1 2>&1) && st=0 || st=$?
+case "$st $out" in "1 error: only "*" GB free on the disk of $WORK/hvm; the build VM needs 99999999 GB"*) check ok "full host disk stops before qemu" ;; *) check fail "space check: $st $out" ;; esac
+# shellcheck disable=SC2329 # df is called by vmFreeGb
+expectEq "free space in whole GB" 1 "$(df() { printf 'h\nfs 1 1 1048576 1%% /\n'; }; vmFreeGb /)"
 : > "$LOG"
 VM_MODE=docker VM_DIR="$WORK/hvm" OUT="$WORK/hout" sh "$S/vm.sh" build 15.1 > /dev/null 2>&1
 expectIn "docker build of the container" "$LOG" "docker build -q -t freebsd-rpi-vm -f $S/Dockerfile"

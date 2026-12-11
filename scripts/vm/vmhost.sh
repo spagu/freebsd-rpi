@@ -52,3 +52,17 @@ vmFirmware() {
 		vmVars=$1/edk2-arm-vars.fd
 	fi
 }
+
+# vmFreeGb DIR: whole gigabytes free on the file system of DIR.
+vmFreeGb() {
+	df -Pk "$1" | awk 'NR == 2 { print int($4 / 1048576) }'
+}
+
+# vmCheckSpace DIR: stop before qemu starts when the host disk of DIR has
+# less than VM_MIN_FREE_GB (default 15) free: the VM disk grows while the
+# build runs, and a full host disk kills qemu halfway.
+vmCheckSpace() {
+	vmFree=$(vmFreeGb "$1")
+	[ "${vmFree:-0}" -ge "${VM_MIN_FREE_GB:-15}" ] ||
+	    die "only ${vmFree:-0} GB free on the disk of $1; the build VM needs ${VM_MIN_FREE_GB:-15} GB (free space, or VM_MIN_FREE_GB=...)"
+}

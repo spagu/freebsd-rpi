@@ -10,7 +10,8 @@
 #   scripts/vm/vm.sh build RELEASE [N] [lite]   image (lite: the lite one) into ./out
 #   scripts/vm/vm.sh shell [COMMAND...]   root shell, or one command, in the VM
 #
-# Environment: VM_MODE (docker|native, default by host), VM_DIR (./vm, disk
+# Environment: VM_MIN_FREE_GB (15, free host disk needed), VM_MODE
+# (docker|native, default by host), VM_DIR (./vm, disk
 # and cache of the VM), OUT (./out), VM_FW_DIR (native: UEFI files, default
 # the Homebrew share/qemu), and the knobs of vmctl.sh (VM_RELEASE, VM_CPUS,
 # VM_MEM, VM_DISK_GB, VM_SSH_PORT, VM_BOOT_WAIT, USB_DEVICE, RELEASE_BUILD).
@@ -52,6 +53,7 @@ runDocker() {
 }
 
 mkdir -p "$vmDir" "$outDir"
+vmCheckSpace "$vmDir"
 case $mode in
 native) runNative "$@" ;;
 docker) runDocker "$@" ;;

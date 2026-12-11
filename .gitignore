@@ -1,0 +1,9 @@
+# Build output: images, staging roots, package caches
+/out/
+/work/
+*.img
+*.img.xz
+*.img.zst
+*.sha256
+# Firmware and package downloads
+/cache/

@@ -1,0 +1,67 @@
+<h1 align="center">freebsd-rpi</h1>
+
+<p align="center">One small FreeBSD arm64 image for the Raspberry Pi 3 B, Pi 4, Pi 400, Zero 2 W and Pi 5, with the drivers from the freebsd-rpi-* repositories on it. <b>Design stage: nothing is built yet.</b></p>
+
+<p align="center">
+  <img alt="FreeBSD 15.1 arm64" src="https://img.shields.io/badge/FreeBSD-15.1%20arm64-AB2B28?style=flat-square&labelColor=1f2328&logo=freebsd&logoColor=white">
+  <img alt="Raspberry Pi 3 B, 4, Zero 2 W, 5" src="https://img.shields.io/badge/Raspberry%20Pi-3%20B%20%C2%B7%204%20%C2%B7%20Zero%202%20W%20%C2%B7%205-C51A4A?style=flat-square&labelColor=1f2328&logo=raspberrypi&logoColor=white">
+  <img alt="Status: design" src="https://img.shields.io/badge/status-design-6E7781?style=flat-square&labelColor=1f2328">
+  <img alt="Licence BSD-2-Clause" src="https://img.shields.io/badge/licence-BSD--2--Clause-6E7781?style=flat-square&labelColor=1f2328">
+</p>
+
+The stock FreeBSD RPI image boots the Pi 3, Pi 4, Pi 400 and Zero 2 W, but it has no Wi-Fi, Bluetooth, sound or Pi 5 drivers, and it does not boot the Pi 5. The drivers live in separate repositories and are installed afterwards by a script. This repository builds one image that boots every board above and carries those drivers.
+
+Tags: **[M]** measured on a board, **[S]** read in the FreeBSD 15.1 source tree, **[U]** unverified, with the check named.
+
+## Goals
+
+- One image for all supported boards. No per-board image.
+- Minimal: base system without debug files, tests, lib32 or documentation; target under 1 GB written [U].
+- The drivers of the freebsd-rpi-* repositories installed as modules, loaded for the board found at boot.
+- The image file and its SHA-256 published as a release download.
+
+## How one image can boot all boards
+
+All boards read `config.txt` from the first FAT partition. Its conditional sections (`[pi3]`, `[pi4]`, `[pi02]`, `[pi5]`) select per board [U: check the Raspberry Pi `config.txt` documentation for the filter names and that the Pi 5 firmware honours them].
+
+| Board | Firmware path | Hardware description | Then |
+| --- | --- | --- | --- |
+| Pi 3 B, Pi 4, Pi 400, Zero 2 W | `kernel=u-boot.bin` (as the stock image) | device tree | `EFI/BOOT/bootaa64.efi`, the FreeBSD loader |
+| Pi 5 | `armstub=RPI_EFI.fd` (UEFI firmware, v0.3 tested) | ACPI | the same loader |
+
+From the loader on, every board runs the same kernel (GENERIC) and the same root file system. Board specific lines move into sections, which also removes a known trap: `dtoverlay=mmc` switches the Zero 2 W Wi-Fi bus off, so it goes under `[pi4]` only.
+
+Open points:
+
+- The licence terms of the Pi 5 UEFI firmware and of the Raspberry Pi firmware files allow redistribution in an image [U: read both licence files].
+- `device_tree_address` differs between the stock image and the Pi 5 firmware; both must sit inside their sections [U].
+
+## Driver loading
+
+A first-boot and every-boot `rc.d` script reads the board model (`hw.fdt.model`, or `smbios.system.product` on the Pi 5, as `install.sh` of the site does today) and loads the module set for it. The script replaces the per-board part of `install.sh`, so that logic lives in one place.
+
+| Board | Modules |
+| --- | --- |
+| Pi 5 | `cywfm`, `rpi5bt`, `rp1*`, `rp1fan`, `rpitemp`, `rpifreq`, `rpiwdog`, `rpirng`, `rpigio` |
+| Pi 4, Pi 400 | `cywfm`, `ng_h4` Bluetooth, `vchiq` + `bcm2835_audio`, `rpitemp`, `rpipower` |
+| Zero 2 W, Pi 3 B | `cywfm`, `ng_h4` Bluetooth, `rpitemp`, `rpipower`; sound on the Pi 3 B |
+
+## Build
+
+Planned, not written:
+
+1. Base system from FreeBSD's pkgbase repository for `FreeBSD:15:aarch64`, installed into a staging root with `pkg --rootdir` (minimal set) [U: the set name on 15.1].
+2. Modules built against the matching 15.1 kernel source, on a Pi 5 or cross-built, and added as packages.
+3. Firmware files from `sysutils/rpi-firmware`, `u-boot.bin` from `sysutils/u-boot-rpi-arm64`, `RPI_EFI.fd` for the Pi 5.
+4. `makefs` and `mkimg`: FAT partition, UFS root, MBR as the stock image uses.
+
+`makefs` and `mkimg` are not architecture bound, so the image can be assembled on any FreeBSD host. CI runs cost minutes: images are built on a tag, not on every push.
+
+## Related
+
+- Site: https://freebsd.tradik.com/rpi/
+- Drivers: freebsd-rpi-wifi, freebsd-rpi-bt, freebsd-rpi-audio, freebsd-rpi-soc, freebsd-rpi-rp1, freebsd-rpi-fan.
+
+## Licence
+
+BSD 2-Clause, see [LICENSE](LICENSE).

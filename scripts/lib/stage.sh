@@ -9,16 +9,6 @@
 # Sourced: its variables are set or used by the caller.
 # shellcheck disable=SC2034,SC2154
 
-# checkLicences: stop when a component has no licence text or no entry in
-# licences/README.md (the rule of the README: no file without its licence).
-checkLicences() {
-	for lc in $licenceComponents; do
-		[ -s "$repo/licences/$lc/LICENCE" ] || die "no licence text: licences/$lc/LICENCE"
-		grep -q "licences/$lc/" "$repo/licences/README.md" 2> /dev/null ||
-		    die "no entry for $lc in licences/README.md"
-	done
-}
-
 # stageRoot ROOT: base system, settings, modules, firmware, users, licences.
 stageRoot() {
 	mkdir -p "$1"

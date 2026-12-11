@@ -1,0 +1,19 @@
+# Image path glob -> component (licences/<component>/), first match wins.
+# Paths are relative to the staging directory of build-image.sh: efi/ is the
+# FAT partition, root/ the UFS root.  scripts/check-licences.sh STAGE fails
+# on a staged file that matches no line.  Described in licences/README.md.
+
+efi/config.txt                         freebsd-rpi
+efi/EFI/BOOT/bootaa64.efi              freebsd
+efi/RPI_EFI.fd                         rpi5-uefi
+efi/bcm2712-rpi-5-b.dtb                rpi5-uefi
+efi/armstub8*.bin                      rpi-armstub
+efi/u-boot.bin                         u-boot
+efi/bootcode.bin                       rpi-firmware
+efi/start*.elf                         rpi-firmware
+efi/fixup*.dat                         rpi-firmware
+efi/bcm27*.dtb                         rpi-firmware
+efi/overlays/*.dtbo                    rpi-firmware
+root/boot/modules/*                    freebsd-rpi
+root/boot/firmware/*                   wifi-firmware
+root/usr/local/share/rpibt/firmware/*  bt-firmware

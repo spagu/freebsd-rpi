@@ -5,6 +5,7 @@
 #   make modules RELEASE=15.1    driver modules (FreeBSD arm64 host)
 #   make image RELEASE=15.1      out/freebsd-rpi-15.1-1.img (FreeBSD, root)
 #   make test                    host tests (any POSIX sh)
+#   make licences                licence texts and entries (STAGE=work/15.1: also staged files)
 #   make lint                    shellcheck of every script
 
 RELEASE ?= 15.1
@@ -12,7 +13,7 @@ BUILD ?= 1
 SCRIPTS = scripts/*.sh scripts/lib/*.sh tests/run.sh tests/sh/*.sh
 
 help:
-	@sed -n '3,8p' Makefile | sed 's/^# *//'
+	@sed -n '3,9p' Makefile | sed 's/^# *//'
 
 fetch:
 	sh scripts/fetch.sh $(RELEASE)
@@ -24,6 +25,9 @@ image:
 	sh scripts/build-image.sh $(RELEASE) $(BUILD)
 
 all: fetch modules image
+
+licences:
+	sh scripts/check-licences.sh $(STAGE)
 
 test:
 	sh tests/run.sh
@@ -37,4 +41,4 @@ clean:
 distclean: clean
 	rm -rf cache
 
-.PHONY: help fetch modules image all test lint clean distclean
+.PHONY: help fetch modules image all licences test lint clean distclean

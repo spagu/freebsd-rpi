@@ -45,19 +45,22 @@ From the loader on, every board runs the same kernel (GENERIC) and the same root
 
 Open points:
 
-- The licence terms of the Pi 5 UEFI firmware and of the Raspberry Pi firmware files allow redistribution in an image [U: read both licence files]; see the rule below.
+- The licence terms of every component allow redistribution in an image [R: texts and summary in [licences/README.md](licences/README.md)]. The Raspberry Pi firmware may be given away but not sold, and the Wi-Fi and Bluetooth firmware only unmodified for the chips they are for. `u-boot.bin` and the device trees are GPL-2.0, so a published image must come with their sources (see below).
 - `device_tree_address` differs between the stock image and the Pi 5 firmware; both must sit inside their sections [U].
 
 ## Third-party files and licences
 
 Rule: no third-party file goes into the repository or the image without its description and the full text of its licence. A file copied in alone is a bug.
 
-For each component (Raspberry Pi firmware, `u-boot.bin`, the Pi 5 UEFI firmware, Wi-Fi and Bluetooth firmware, FreeBSD base):
+Components: FreeBSD base, this repository with the driver modules, Raspberry Pi firmware, the PSCI monitor (`armstub8*.bin`), `u-boot.bin`, the Pi 5 UEFI firmware, Wi-Fi and Bluetooth firmware (`licenceComponents` in [scripts/components.conf](scripts/components.conf)). For each:
 
-- `licences/<component>/LICENCE`: the licence text exactly as the upstream ships it;
-- an entry in `licences/README.md`: what the files are, the file names, the version or commit, where they come from (URL), the licence name, and the date taken.
+- `licences/<component>/LICENCE` or `LICENCE.<part>`: the licence texts exactly as the upstream ships them;
+- a section in [licences/README.md](licences/README.md): what the files are, the file names, the version or commit, where they come from (URL), the licence name and what it allows;
+- lines in [licences/manifest](licences/manifest): which files of the image belong to it.
 
-In the image the same directory is copied twice: to `/boot/efi/licences/` on the FAT partition, next to the firmware files, and to `/usr/share/doc/freebsd-rpi/licences/` on the root file system. The build fails when a file in the staging tree has no entry in `licences/README.md`, or an entry has no licence text.
+In the image the same directory is copied twice: to `/boot/efi/licences/` on the FAT partition, next to the firmware files, and to `/usr/share/doc/freebsd-rpi/licences/` on the root file system. `make licences` (`scripts/check-licences.sh`) checks texts and sections; `make licences STAGE=work/15.1` also checks every staged file against the manifest. `build-image.sh` runs both checks and stops on the first gap.
+
+GPL sources: `u-boot.bin` and the device trees are GPL-2.0. A release publishes their source next to the image (U-Boot distfile with the port's patches, the `raspberrypi/linux` commits of the device trees); until then an image is for local use only.
 
 ## Driver loading
 

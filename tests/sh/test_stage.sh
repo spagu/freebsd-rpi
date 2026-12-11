@@ -32,22 +32,11 @@ echo ko > "$dir/modules/cywfm.ko"
 echo fw > "$dir/firmware/brcmfmac43455-sdio.raspberrypi,5-model-b.bin"
 echo bt > "$dir/firmware-bt/BCM4345C0.hcd"
 
-# Fake repository root with licences.
+# Fake repository root: settings files and a licences directory to copy.
 repo=$WORK/repo
 mkdir -p "$repo/licences"
+echo entries > "$repo/licences/README.md"
 cp -R "$REPO/files" "$repo/files"
-
-# checkLicences
-out=$( (checkLicences) 2>&1) || true
-expectEq "no licence text stops the build" "error: no licence text: licences/freebsd/LICENCE" "$out"
-for lc in $licenceComponents; do
-	mkdir -p "$repo/licences/$lc"
-	echo text > "$repo/licences/$lc/LICENCE"
-done
-out=$( (checkLicences) 2>&1) || true
-expectEq "no README entry stops the build" "error: no entry for freebsd in licences/README.md" "$out"
-for lc in $licenceComponents; do echo "- licences/$lc/LICENCE" >> "$repo/licences/README.md"; done
-(checkLicences) && check ok "all licences present" || check fail "checkLicences with all licences"
 
 # stageRoot: stub pkg makes a root with a loader; pw and kldxref log.
 stub "$BIN" pkg 'while [ "$1" != -r ] || [ "$3" = FreeBSD-base ]; do shift; done; mkdir -p "$2/etc" "$2/boot"; echo efi > "$2/boot/loader.efi"; echo "$*" > "$2/pkg.log"'

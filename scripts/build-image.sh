@@ -19,6 +19,7 @@ repo=$(cd "$here/.." && pwd)
 . "$here/lib/common.sh"
 . "$here/lib/release.sh"
 . "$here/lib/stage.sh"
+. "$here/lib/licences.sh"
 # shellcheck source=components.conf
 . "$here/components.conf"
 
@@ -42,6 +43,8 @@ say "root file system"
 stageRoot "$work/root"
 say "FAT partition"
 stageBoot "$work/root" "$work/efi"
+say "licence check of the staged files"
+checkStaged "$work"
 
 say "file system images"
 makefs -t ffs -B little -o label=rootfs -o version=2 -o softupdates=1 \

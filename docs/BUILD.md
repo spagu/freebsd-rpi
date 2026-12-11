@@ -78,13 +78,14 @@ sh scripts/build-modules.sh 15.1
 sh scripts/build-image.sh 15.1 1
 ```
 
-1. **Licence check**: every component in `licenceComponents` needs `licences/<name>/LICENCE` and an entry in `licences/README.md`, or the build stops. Until the licence work in the backlog is done, this step fails on purpose.
+1. **Licence check**: every component in `licenceComponents` needs its texts in `licences/<name>/` (`LICENCE` or `LICENCE.<part>`) and a section in `licences/README.md`, and `licences/` holds no other directory, or the build stops. The same check alone: `make licences`.
 2. **Root file system** (`work/15.1/root`): pkgbase install with `pkg -r`; `files/fstab`, `files/rc.conf`, `files/loader.conf`; modules to `/boot/modules` (then `kldxref`), Wi-Fi firmware to `/boot/firmware`, Bluetooth firmware to `/usr/local/share/rpibt/firmware`; licences to `/usr/share/doc/freebsd-rpi/licences`.
 3. **Accounts**: as in the stock RPI image, `root` with password `root` and `freebsd` (group wheel) with password `freebsd`. Change both at the first login.
 4. **FAT partition** (`work/15.1/efi`): firmware files and overlays as the stock image copies them, `u-boot.bin`, `RPI_EFI.fd` with the Pi 5 device tree of the same UEFI release, the FreeBSD loader as `EFI/BOOT/bootaa64.efi`, [files/config.txt](../files/config.txt), and `licences/`.
-5. **File systems**: `makefs -t ffs` (label `rootfs`, 25% free) and `makefs -t msdos` (FAT16, 50 MB, label `EFI`).
-6. **Image**: `mkimg` builds a BSD-labelled slice with the UFS partition, then an MBR with the FAT partition first and active, as the stock image. The root grows to the card at first boot (`growfs_enable`).
-7. Writes `out/freebsd-rpi-15.1-1.img` and its SHA-256.
+5. **Staged files**: every file of the FAT partition, `/boot/modules`, `/boot/firmware` and `/usr/local/share/rpibt/firmware` must match a line of [licences/manifest](../licences/manifest); the build lists each file that does not and stops (`make licences STAGE=work/15.1` runs it alone).
+6. **File systems**: `makefs -t ffs` (label `rootfs`, 25% free) and `makefs -t msdos` (FAT16, 50 MB, label `EFI`).
+7. **Image**: `mkimg` builds a BSD-labelled slice with the UFS partition, then an MBR with the FAT partition first and active, as the stock image. The root grows to the card at first boot (`growfs_enable`).
+8. Writes `out/freebsd-rpi-15.1-1.img` and its SHA-256.
 
 ## config.txt
 

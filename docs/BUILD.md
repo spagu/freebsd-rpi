@@ -98,6 +98,20 @@ One file for every board; the firmware applies a section only on the boards it n
 
 `dtoverlay=mmc` stays under `[pi4]` only: on a Zero 2 W it switches the Wi-Fi bus off. Whether `[pi3]` also matches the Zero 2 W does not matter, because both sections carry the same lines.
 
+## USB device mode (Zero 2 W)
+
+```sh
+make image RELEASE=15.1 USB_DEVICE=serial    # or net, serialnet; default off
+```
+
+`scripts/lib/usbdevice.sh` runs after both trees are staged and, for a mode other than `off`:
+
+1. copies `overlays/dwc2.dtbo` from the firmware package to the FAT partition and appends `dtoverlay=dwc2,dr_mode=peripheral` in a `[pi02]` section of `config.txt`, closed by `[all]`;
+2. appends to `/boot/loader.conf`: `usb_template_load="YES"`, `hw.usb.template` (`serial` 3, `net` 1, `serialnet` 8), `umodem_load` and/or `if_cdce_load`;
+3. for serial: adds `ttyU0 "/usr/libexec/getty 3wire" vt100 on` to `/etc/ttys`; for net: `ifconfig_ue0="inet 192.168.7.2 netmask 255.255.255.0"` in `/etc/rc.conf` (give the host 192.168.7.1/24).
+
+On a running card the same is done by hand: add the overlay line to `config.txt`, the lines above to `loader.conf`, reboot. Check with `dmesg | grep -i dwcotg`, `usbconfig`, `sysctl hw.usb.template`. Untested on a board **[U]**; `ue0` and `ttyU0` are the expected names. With the `dwc2` overlay present in the firmware package **[U]**: the build stops if it is missing.
+
 ## Writing the card
 
 ```sh

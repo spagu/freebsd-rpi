@@ -8,6 +8,11 @@ All notable changes. Format: [Keep a Changelog](https://keepachangelog.com/en/1.
 
 - `pkg -r ROOT install` failed with "Repository FreeBSD-base cannot be opened" (modules step; the image step makes the same call): pkg looks for the signing keys and the catalogue under ROOT. `pkgRootPrepare` copies `/usr/share/keys/pkgbase-<major>` into ROOT and updates the FreeBSD-base catalogue there; used by `build-modules.sh` and `stageRoot`.
 
+### Fixed
+
+- `make vm-image` on macOS: the repository copy into the VM failed because macOS tags files with `com.apple.provenance`, which FreeBSD's tar cannot restore; both ends of the copy now use `--no-xattrs` (owner, Apple M2).
+- `make vm-image` on macOS: `scripts/vm` never reached the VM, because bsdtar matches `--exclude=./vm` anywhere in a path; the copy now names the top-level entries instead of excluding, and stops if `guest.sh` did not arrive.
+
 ### Added
 
 - Lite image: `make image-lite` (`scripts/build-lite.sh`, `scripts/lib/litestage.sh`, `litefat.sh`), `make vm-image-lite` (`guest.sh` and `vmctl.sh` take a `lite` kind), `out/freebsd-rpi-lite-<release>-<n>.img` and `.img.xz` with SHA-256: one FAT partition with firmware, u-boot, UEFI, loader, GENERIC kernel and a gzip memory root (`/rescue`, sshd, wpa_supplicant, ntpd with their `ldd` libraries, needed kernel modules, our modules and firmware); settings from `rpi-lite/` on the FAT partition (`files/lite/`); sizes printed by the build; `licences/manifest` covers `efi/boot/*` and `efi/rpi-lite/*`; host tests `tests/sh/test_lite.sh`. Not built or booted yet: sizes and boot times are [U].

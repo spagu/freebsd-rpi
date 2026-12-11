@@ -8,6 +8,10 @@ All notable changes. Format: [Keep a Changelog](https://keepachangelog.com/en/1.
 
 - `pkg -r ROOT install` failed with "Repository FreeBSD-base cannot be opened" (modules step; the image step makes the same call): pkg looks for the signing keys and the catalogue under ROOT. `pkgRootPrepare` copies `/usr/share/keys/pkgbase-<major>` into ROOT and updates the FreeBSD-base catalogue there; used by `build-modules.sh` and `stageRoot`.
 
+### Fixed
+
+- `make vm-image` on macOS: the repository copy into the VM failed because macOS tags files with `com.apple.provenance`, which FreeBSD's tar cannot restore; both ends of the copy now use `--no-xattrs` (owner, Apple M2).
+
 ### Added
 
 - Smaller image: the root keeps 5% free space instead of 25% (`ROOT_FREE`), the pkg catalogue and cache are removed before `makefs`, and the build also writes `freebsd-rpi-<release>-<n>.img.xz` with its SHA-256 (`COMPRESS=none` skips it); `scripts/lib/slim.sh`, host tests `tests/sh/test_slim.sh`. First image on an Apple M2: 566 MB with the old 25%.

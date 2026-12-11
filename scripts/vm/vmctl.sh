@@ -98,9 +98,11 @@ vmStop() {
 # vmSync: copy the repository into the guest, without the build trees.
 vmSync() {
 	say "copying the repository into the VM"
-	tar -C "$vmRepo" --exclude=./.git --exclude=./vm --exclude=./cache --exclude=./work \
+	# --no-xattrs: macOS tags files with com.apple.provenance, which FreeBSD's
+	# tar cannot restore; COPYFILE_DISABLE keeps macOS from adding ._ files.
+	COPYFILE_DISABLE=1 tar --no-xattrs -C "$vmRepo" --exclude=./.git --exclude=./vm --exclude=./cache --exclude=./work \
 	    --exclude=./out -cf - . |
-	    vmSsh 'rm -rf /root/freebsd-rpi && mkdir -p /root/freebsd-rpi && tar -xf - -C /root/freebsd-rpi'
+	    vmSsh 'rm -rf /root/freebsd-rpi && mkdir -p /root/freebsd-rpi && tar --no-xattrs -xf - -C /root/freebsd-rpi'
 }
 
 # vmBuild RELEASE N: run guest.sh in the VM, then copy /root/out to /out.
@@ -111,7 +113,7 @@ vmBuild() {
 	vmSsh "USB_DEVICE=${USB_DEVICE:-off} RELEASE_BUILD=${RELEASE_BUILD:-0} sh /root/freebsd-rpi/scripts/vm/guest.sh $1 $2"
 	say "copying the image out"
 	mkdir -p "$vmOut"
-	vmSsh 'tar -cf - -C /root/out .' | tar -xf - -C "$vmOut"
+	vmSsh 'tar -cf - -C /root/out .' | tar --no-xattrs -xf - -C "$vmOut"
 	say "done: result in $vmOut"
 }
 

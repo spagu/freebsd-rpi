@@ -95,14 +95,24 @@ vmStop() {
 	[ -z "${HOST_IDS:-}" ] || chown -R "$HOST_IDS" "$vmDir" "$vmOut" 2> /dev/null || true
 }
 
+# vmSyncList: the top-level entries of the repository that go into the VM:
+# everything but .git and the build trees.  Named one by one because
+# bsdtar (macOS) matches --exclude patterns anywhere in a path, so
+# --exclude=./vm would also drop scripts/vm.
+vmSyncList() {
+	(cd "$vmRepo" && ls -A) | grep -v -x -E '\.git|vm|cache|work|out'
+}
+
 # vmSync: copy the repository into the guest, without the build trees.
 vmSync() {
 	say "copying the repository into the VM"
 	# --no-xattrs: macOS tags files with com.apple.provenance, which FreeBSD's
 	# tar cannot restore; COPYFILE_DISABLE keeps macOS from adding ._ files.
-	COPYFILE_DISABLE=1 tar --no-xattrs -C "$vmRepo" --exclude=./.git --exclude=./vm --exclude=./cache --exclude=./work \
-	    --exclude=./out -cf - . |
+	# shellcheck disable=SC2046 # one word per entry, no spaces in the names
+	COPYFILE_DISABLE=1 tar --no-xattrs -C "$vmRepo" -cf - $(vmSyncList) |
 	    vmSsh 'rm -rf /root/freebsd-rpi && mkdir -p /root/freebsd-rpi && tar --no-xattrs -xf - -C /root/freebsd-rpi'
+	vmSsh 'test -f /root/freebsd-rpi/scripts/vm/guest.sh' ||
+	    die "the repository did not arrive in the VM (copy failed)"
 }
 
 # vmBuild RELEASE N: run guest.sh in the VM, then copy /root/out to /out.

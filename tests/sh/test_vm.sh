@@ -37,6 +37,8 @@ true) [ -z "${SSH_UP:-}" ] || exit 0
       if [ -n "${SSH_FLAKY:-}" ] && [ ! -f "$WORK/flaky" ]; then touch "$WORK/flaky"; exit 1; fi ;;
 "shutdown -p now") [ -n "${SSH_STUCK:-}" ] || kill "$(cat "$WORK/qemu.pid")" ;;
 "tar -cf - -C /root/out .") tar -cf - -C "$WORK/guestout" . ;;
+"test -f /root/freebsd-rpi/scripts/vm/guest.sh") [ -z "${SYNC_FAIL:-}" ] || exit 1 ;;
+*"tar --no-xattrs -xf - -C /root/freebsd-rpi") rm -rf "$WORK/guestin"; mkdir -p "$WORK/guestin"; tar -xf - -C "$WORK/guestin" ;;
 esac
 exit 0'
 
@@ -131,6 +133,20 @@ expectIn "USB_DEVICE default off" "$LOG" "USB_DEVICE=off RELEASE_BUILD=0"
 expectIn "guest powered off" "$LOG" "shutdown -p now"
 expectIn "files given back to the host user" "$LOG" "chown -R 1000:1000"
 expectFile "vars copied" "$VM_DIR/vars.fd"
+
+# vmSyncList: top-level entries only, so scripts/vm is never dropped
+# (bsdtar would drop it with --exclude=./vm).
+mkdir -p "$WORK/repo/.git" "$WORK/repo/vm" "$WORK/repo/cache" "$WORK/repo/work" "$WORK/repo/out" "$WORK/repo/scripts/vm"
+echo g > "$WORK/repo/scripts/vm/guest.sh"
+echo d > "$WORK/repo/vm/disk.qcow2"
+export VM_DIR="$WORK/ctl-list"
+run build 15.1 1
+expectFile "scripts/vm reaches the guest" "$WORK/guestin/scripts/vm/guest.sh"
+[ ! -e "$WORK/guestin/vm" ] && [ ! -e "$WORK/guestin/.git" ] && check ok "vm/ and .git stay out" || check fail "build trees copied"
+export VM_DIR="$WORK/ctl-sync"
+SYNC_FAIL=1 run build 15.1 1
+expectEq "copy that did not arrive stops" "1" "$st"
+case $out in *"the repository did not arrive in the VM"*) check ok "copy failure named" ;; *) check fail "copy failure: $out" ;; esac
 
 : > "$LOG"
 SSH_FLAKY=1 USB_DEVICE=serial RELEASE_BUILD=1 VM_CPUS=4 VM_MEM=2G VM_SSH_PORT=2299 run build 15.1

@@ -11,6 +11,7 @@ All notable changes. Format: [Keep a Changelog](https://keepachangelog.com/en/1.
 ### Fixed
 
 - `make vm-image` on macOS: the repository copy into the VM failed because macOS tags files with `com.apple.provenance`, which FreeBSD's tar cannot restore; both ends of the copy now use `--no-xattrs` (owner, Apple M2).
+- `make vm-image` on macOS: `scripts/vm` never reached the VM, because bsdtar matches `--exclude=./vm` anywhere in a path; the copy now names the top-level entries instead of excluding, and stops if `guest.sh` did not arrive.
 
 ### Added
 

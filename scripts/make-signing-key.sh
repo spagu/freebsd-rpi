@@ -13,7 +13,8 @@
 # PRIVATE (default ~/.config/freebsd-rpi/pkg-signing.key) stays outside the
 # repository, mode 0600; PUBLIC (default files/keys/freebsd-rpi.pub) is
 # committed and shipped in the image.  Existing files are never overwritten.
-# The private key goes into the GitHub secret PKG_SIGNING_KEY (docs/BUILD.md).
+# The private key goes into the secret PKG_SIGNING_KEY of the repository
+# that builds the packages, spagu/freebsd-raspberry (docs/BUILD.md).
 set -eu
 here=$(cd "$(dirname "$0")" && pwd)
 . "$here/lib/common.sh"

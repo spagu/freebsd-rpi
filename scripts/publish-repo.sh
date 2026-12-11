@@ -12,7 +12,7 @@
 #
 # SITE is the tree relative to the repository URL (pkgRepoUrl without
 # ${ABI}/kmods_N); it is also packed into OUT/pkg-repo.tar.gz, the release
-# asset of .github/workflows/pkg-repo.yml.
+# asset of packages.yml in spagu/freebsd-raspberry.
 # Environment: SIGNING_KEY (private key file, required), OUT (./out),
 # SITE (default $OUT/site).  New packages are added to the existing
 # SITE tree, so older versions stay installable.  Runs on FreeBSD.

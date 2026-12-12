@@ -17,6 +17,8 @@ case $kind in full | lite | packages) ;; *) echo "usage: $0 RELEASE N [lite|pack
 cd "$(dirname "$0")/../.."
 export CACHE=/root/cache WORK=/root/work OUT=/root/out
 if [ "$kind" = packages ]; then
+	# The BASIC-CLOUDINIT image has no git; build-packages.sh clones the ports tree.
+	command -v git > /dev/null || ASSUME_ALWAYS_YES=yes pkg install -y git
 	make packages RELEASE="$1"
 	SIGNING_KEY=/root/pkg-signing.key make repo RELEASE="$1"
 	exit 0

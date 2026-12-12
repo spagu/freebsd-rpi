@@ -4,6 +4,10 @@ All notable changes. Format: [Keep a Changelog](https://keepachangelog.com/en/1.
 
 ## [Unreleased]
 
+### Fixed
+
+- `make vm-packages`: the VM image (BASIC-CLOUDINIT) has no `git`, so `build-packages.sh` stopped at once with `missing command: git`; `scripts/vm/guest.sh` installs `git` with `pkg` before the packages step.
+
 ### Changed
 
 - The driver packages are built from FreeBSD ports instead of hand-made `pkg create` manifests. Each driver repository owns its port in `ports/<port>/` (branch `ports` in each local checkout, not pushed yet); `scripts/ports.conf` lists repository, commit, path, category, architecture and archive SHA-256, `scripts/assemble-ports.sh` builds the overlay, `scripts/check-ports.sh` checks it against `components.conf`, `scripts/update-port.sh` bumps a port (rewrites `DISTVERSION`, `GH_TAGNAME`, `distinfo`). `build-packages.sh` clones the quarterly ports tree (`portsBranch`), installs the kernel sources and runs `make package` per port for the machine's architecture (`PKG_ARCH`, default `uname -p`). Package names stay `freebsd-rpi-<name>-kmod`.

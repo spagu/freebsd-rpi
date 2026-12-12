@@ -6,6 +6,7 @@ All notable changes. Format: [Keep a Changelog](https://keepachangelog.com/en/1.
 
 ### Fixed
 
+- `make vm-image*` copied the images of every earlier build out of the VM again (a superseded image came back into `out/` and went to the release with `make release-images`); `guest.sh` now removes the old images in the VM before it builds.
 - `rpi_wifi` called `sysrc`, which the image does not have (found by booting the full image in qemu); the `wlan0` lines are now added with plain sh, and a line set by hand stays.
 - `files/pages/index.html` (the `/m/ports/` page): no link to `ports/`; static hosting serves no directory listing, so the link was dead and failed the strict link check of the site build. Its Google Tag Manager script is `text/plain` with `data-consent-category="analytics"` and the noscript iframe is gone: the site build refuses third-party elements not gated by consent.
 - `update-port.sh`, `check-ports.sh`: the `distinfo` name is the one `Mk/bsd.sites.mk` gives (`ghDistfile`, `portDistfile` in `lib/pkgports.sh`): `ACCOUNT-PROJECT-DISTVERSIONFULL-TAG_GH0.tar.gz` when `GH_TAGNAME` differs from `DISTVERSIONFULL` (every tag `vX.Y.Z` with `DISTVERSION` X.Y.Z, every commit id), else `ACCOUNT-PROJECT-TAG_GH0.tar.gz`. The ports of wifi, bt, audio, soc, rp1 and intel_rapl had the short name and failed `make package` on the 2026Q4 tree; their `ports` branches are fixed and `ports.conf` points at the new commits.

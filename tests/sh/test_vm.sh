@@ -224,6 +224,7 @@ stub "$BIN" make 'echo "make $* CACHE=$CACHE WORK=$WORK OUT=$OUT" >> "$LOG"'
 : > "$LOG"
 out=$(sh "$S/guest.sh" 15.1 3 2>&1) && st=0 || st=$?
 expectEq "guest.sh runs" 0 "$st"
+expectIn "guest.sh drops the images of earlier builds in the VM" "$S/guest.sh" 'rm -f "$OUT"/freebsd-rpi-*.img*'
 expectEq "guest.sh runs three steps" 3 "$(grep -c '^make ' "$LOG")"
 expectIn "guest.sh image step" "$LOG" "make image RELEASE=15.1 BUILD=3 CACHE=/root/cache WORK=/root/work OUT=/root/out"
 out=$(sh "$S/guest.sh" 2>&1) && st=0 || st=$?

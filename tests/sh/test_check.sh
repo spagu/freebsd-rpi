@@ -44,7 +44,7 @@ printf '%s\n' 'hw.fdt.model: Raspberry Pi Zero 2 W Rev 1.0' 'hw.ncpu: 4' 'hw.mod
     'hw.rpitemp.temperature: 48.4C' 'dev.cpu.0.freq_levels: 1000/-1 600/-1' 'dev.rpipower.0.%desc: Raspberry Pi power domains' \
     'dev.rpipower.0.throttled.now.under_voltage: 0' > "$S/sysctl"
 printf '%s\n' cywfm ng_h4 rp1fan rpirng rpiwdog bcm2835_i2s > "$S/kld"
-printf '%s\n' 'nexus0' '  bcmrng0' '  bcmwd0' '  uart0' '  spibus0' '  iicbus0' '  pwmbus0' '  usbus0' '  rpiclk0' '  efirtc0' '  nvme0' > "$S/devinfo"
+printf '%s\n' 'nexus0' '  bcmrng0' '  bcmwd0' '  uart0' '  spibus0' '  iicbus0' '  pwmbus0' '  usbus0' '  rpiclk0' '  hmt0' '  efirtc0' '  nvme0' > "$S/devinfo"
 echo wlan0 > "$S/wlan"
 echo 'lo0 genet0' > "$S/ether"
 printf '\tssid Home channel 1 (2412 MHz 11g)\n\tregdomain ETSI country GB\n\tstatus: associated\n' > "$S/if.wlan0"
@@ -78,6 +78,7 @@ line ok "SD card" "32GB, 50.0MHz"
 line ok USB usbus0
 line look "HDMI console" "fb0: 656x416"
 line ok "Real-time clock" efirtc0
+line look "USB touch screen" hmt0
 line ok "Under-voltage flags" none
 line ok Programs "no crash"
 expectIn "count of failures" "$S/out" "0 FAIL"

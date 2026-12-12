@@ -185,7 +185,7 @@ One file for every board; the firmware applies a section only on the boards it n
 
 `dtoverlay=mmc` stays under `[pi4]` only: on a Zero 2 W it switches the Wi-Fi bus off. Whether `[pi3]` also matches the Zero 2 W does not matter, because both sections carry the same lines.
 
-The firmware applies `[pi2]` to both versions of the Pi 2. Only the v1.2 (BCM2837) can go on from there: `arm_64bit=1` asks for a 64-bit start, which the 32-bit v1.1 cannot do. The v1.2 path is **[U]**: that the firmware loads `bcm2710-rpi-2-b.dtb` for it, that `u-boot-rpi-arm64` runs on it, and which model string the kernel sees, are not taken from a boot. The device tree file on the card says `Raspberry Pi 2 Model B rev 1.2` **[M]** (read from the image); the firmware usually rewrites the model with `Rev`, so `rpi_modules` matches both spellings.
+The firmware applies `[pi2]` to both versions of the Pi 2. Only the v1.2 (BCM2837) can go on from there: `arm_64bit=1` asks for a 64-bit start, which the 32-bit v1.1 cannot do: a v1.1 with this card stops at the rainbow screen and prints nothing on the serial port **[M]**. FreeBSD's own `FreeBSD-15.2-RELEASE-arm-armv7-GENERICSD.img` starts on it, with sound, Ethernet, CPU frequency and watchdog in the kernel **[M]**. The v1.2 path is **[U]**: that the firmware loads `bcm2710-rpi-2-b.dtb` for it, that `u-boot-rpi-arm64` runs on it, and which model string the kernel sees, are not taken from a boot. The device tree file on the card says `Raspberry Pi 2 Model B rev 1.2` **[M]** (read from the image); the firmware usually rewrites the model with `Rev`, so `rpi_modules` matches both spellings.
 
 ## USB device mode (Zero 2 W)
 

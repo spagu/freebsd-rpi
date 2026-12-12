@@ -82,11 +82,11 @@ The model strings matched are `Raspberry Pi 5 Model B`, `4 Model B`, `400`, `Zer
 
 The Pi 2 came in two versions. The v1.2 has the 64-bit BCM2837 of the Pi 3, so this image can run on it: its device tree is on the card, `config.txt` has a `[pi2]` section and `rpi_modules` knows the model string `Raspberry Pi 2 Model B Rev 1.2` (also spelled `rev 1.2`, as in the device tree file). It has no Wi-Fi or Bluetooth, so only sound and the sensor drivers are loaded, and it needs the Ethernet port to be reached. Nobody has booted it yet **[U]**; `rpi_modules` says so on the console.
 
-The v1.1 (BCM2836) is 32-bit and cannot run this image. Neither can the Pi 1, the first Zero or the Zero W: they are ARMv6, which FreeBSD 15 no longer supports. The revision is printed on the board, next to the name.
+The v1.1 (BCM2836) is 32-bit and cannot run this image. It needs the [32-bit image](#32-bit-image-for-the-pi-2-model-b-v11-experimental). Neither can the Pi 1, the first Zero or the Zero W: they are ARMv6, which FreeBSD 15 no longer supports. The revision is printed on the board, next to the name.
 
 ### 32-bit image for the Pi 2 Model B v1.1 (experimental)
 
-`make vm-image ARCH=armv7` builds `freebsd-rpi-armv7-15.1-<n>.img`: FreeBSD armv7 laid out like the stock GENERICSD image, with the same accounts and settings as the other images and no drivers of ours (they are built for arm64 only). It exists for 15.1 only, because FreeBSD publishes no armv7 base packages for 15.2 yet. The image has been built and its files checked; it has not been booted, neither on a board nor in qemu.
+`make vm-image ARCH=armv7` builds `freebsd-rpi-armv7-15.1-<n>.img`: FreeBSD armv7 laid out like the stock GENERICSD image, with the same accounts and settings as the other images and no drivers of ours (they are built for arm64 only). It exists for 15.1 only, because FreeBSD publishes no armv7 base packages for 15.2 yet. The image has been built and its files checked; it has not been booted, neither on a board nor in qemu. FreeBSD's own `FreeBSD-15.2-RELEASE-arm-armv7-GENERICSD.img.xz` boots on this board **[M]**.
 
 ## Wi-Fi at the first boot
 

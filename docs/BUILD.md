@@ -250,6 +250,17 @@ Both images boot in `qemu-system-aarch64 -machine virt` with the edk2 firmware a
 - The root is `boot/mfsroot`, not compressed: xz packs it better than gzip, so the download is smaller; the `.img` is larger for it and the loader reads 28 MB from the card instead of unpacking 16 MB.
 - GENERIC stays (14.5 MiB on the card, 4.4 MiB of the download); a kernel of our own is the next step down (BACKLOG.md).
 
+## armv7 image
+
+`make vm-image ARCH=armv7 RELEASE=15.1` (or `make fetch image ARCH=armv7` on a FreeBSD host) builds `out/freebsd-rpi-armv7-15.1-<n>.img` for the Pi 2 Model B v1.1. The cache is `cache/armv7-15.1`. Differences from the arm64 image:
+
+- Base packages come from `FreeBSD:15:armv7/base_release_1`. They are signed with the key of the ports repository (`/usr/share/keys/pkg`), not the pkgbase key. There is no `base_release_2` for armv7, so 15.2 is refused.
+- Boot packages (`rpi-firmware`, `u-boot-rpi2`) come from the `latest` repository; armv7 has no quarterly one.
+- The FAT partition follows `release/arm/GENERICSD.conf`: firmware, `bcm2709-rpi-2-b.dtb`, `u-boot.bin`, the loader as `EFI/BOOT/bootarm.efi`, and [files/config-armv7.txt](../files/config-armv7.txt) as `config.txt`.
+- No driver modules, no `rpi_modules`, `rpi_wifi`, package repository or `freebsd-rpi-update`: the drivers build for arm64 only. No lite or micro variant.
+
+Not booted yet. qemu's `raspi2b` machine printed nothing with this u-boot, so the first check has to be a board.
+
 ## One build at a time in the VM
 
 `vm-image`, `vm-image-lite`, `vm-image-micro` and `vm-packages` take the lock `vm/build.lock` and stop when another build holds it: a second build would replace the repository copy in the VM under the first ("make: getcwd: No such file or directory") and power the VM off when it ends. After a killed build remove the directory by hand.

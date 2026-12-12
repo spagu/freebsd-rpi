@@ -17,7 +17,7 @@
 # (docker|native, default by host), VM_DIR (./vm, disk
 # and cache of the VM), OUT (./out), VM_FW_DIR (native: UEFI files, default
 # the Homebrew share/qemu), and the knobs of vmctl.sh (VM_RELEASE, VM_CPUS,
-# VM_MEM, VM_DISK_GB, VM_SSH_PORT, VM_BOOT_WAIT, USB_DEVICE, RELEASE_BUILD),
+# VM_MEM, VM_DISK_GB, VM_SSH_PORT, VM_BOOT_WAIT, PKG_ARCH, USB_DEVICE, RELEASE_BUILD),
 # PKG_SIGNING_KEY_FILE (~/.config/freebsd-rpi/pkg-signing.key, packages only).
 set -eu
 here=$(cd "$(dirname "$0")" && pwd)
@@ -63,7 +63,7 @@ runDocker() {
 	    -v "$vmDir:/vm" -v "$repo:/repo:ro" -v "$outDir:/out" \
 	    -e HOST_IDS="$(id -u):$(id -g)" \
 	    -e VM_RELEASE -e VM_CPUS -e VM_MEM -e VM_DISK_GB -e VM_SSH_PORT -e VM_BOOT_WAIT \
-	    -e USB_DEVICE -e RELEASE_BUILD \
+	    -e PKG_ARCH -e USB_DEVICE -e RELEASE_BUILD \
 	    freebsd-rpi-vm "$@"
 }
 

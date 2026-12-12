@@ -4,6 +4,7 @@
 #   make fetch RELEASE=15.1      inputs into cache/15.1 (FreeBSD host)
 #   make modules RELEASE=15.1    driver modules (FreeBSD arm64 host)
 #   make image RELEASE=15.1      out/freebsd-rpi-15.1-1.img (FreeBSD, root)
+#   make image ARCH=armv7        out/freebsd-rpi-armv7-15.1-1.img: 32-bit, Pi 2 Model B v1.1, no drivers (also fetch, vm-image)
 #   make image USB_DEVICE=serial Zero 2 W USB device mode (serial|net|serialnet)
 #   make image-lite RELEASE=15.1 out/freebsd-rpi-lite-15.1-1.img (FreeBSD, root)
 #   make vm-image-lite RELEASE=15.1 lite build in the FreeBSD VM
@@ -23,6 +24,7 @@
 
 RELEASE ?= 15.1
 BUILD ?= 1
+ARCH ?= aarch64
 USB_DEVICE ?= off
 SCRIPTS = scripts/*.sh scripts/lib/*.sh scripts/vm/*.sh tests/run.sh tests/sh/*.sh files/rpi_boards.sh files/rpi_wifi.sh files/rc.d/rpi_modules files/rc.d/rpi_wifi files/lite/rc files/lite/console-login files/freebsd-rpi-update
 
@@ -30,7 +32,7 @@ help:
 	@sed -n '3,22p' Makefile | sed 's/^# *//'
 
 fetch:
-	sh scripts/fetch.sh $(RELEASE)
+	PKG_ARCH=$(ARCH) sh scripts/fetch.sh $(RELEASE)
 
 modules:
 	sh scripts/build-modules.sh $(RELEASE)
@@ -42,7 +44,7 @@ repo:
 	sh scripts/publish-repo.sh $(RELEASE)
 
 image:
-	USB_DEVICE=$(USB_DEVICE) sh scripts/build-image.sh $(RELEASE) $(BUILD)
+	PKG_ARCH=$(ARCH) USB_DEVICE=$(USB_DEVICE) sh scripts/build-image.sh $(RELEASE) $(BUILD)
 
 image-lite:
 	sh scripts/build-lite.sh $(RELEASE) $(BUILD)
@@ -53,7 +55,7 @@ image-micro:
 all: fetch modules image
 
 vm-image:
-	USB_DEVICE=$(USB_DEVICE) sh scripts/vm/vm.sh build $(RELEASE) $(BUILD)
+	PKG_ARCH=$(ARCH) USB_DEVICE=$(USB_DEVICE) sh scripts/vm/vm.sh build $(RELEASE) $(BUILD)
 
 vm-image-lite:
 	sh scripts/vm/vm.sh build $(RELEASE) $(BUILD) lite

@@ -70,12 +70,12 @@ fetchSource() {
 }
 
 # writeRepos DIR: pkg repository files for the release set by releaseSet:
-# FreeBSD-base (pkgbase of this release) and FreeBSD-ports (quarterly).
+# FreeBSD-base (pkgbase of this release) and FreeBSD-ports (relPortsUrl).
 writeRepos() {
 	mkdir -p "$1"
 	cat > "$1/FreeBSD.conf" <<REPOS
 FreeBSD-ports: {
-  url: "pkg+https://pkg.FreeBSD.org/$relAbi/quarterly",
+  url: "$relPortsUrl",
   mirror_type: "srv",
   signature_type: "fingerprints",
   fingerprints: "/usr/share/keys/pkg",
@@ -85,13 +85,13 @@ FreeBSD-base: {
   url: "$relBaseUrl",
   mirror_type: "srv",
   signature_type: "fingerprints",
-  fingerprints: "/usr/share/keys/pkgbase-$relMajor",
+  fingerprints: "/usr/share/keys/$relBaseKeys",
   enabled: yes
 }
 REPOS
 }
 
-# pkgFor DIR ARGS...: pkg for the aarch64 ABI of the release, with the
+# pkgFor DIR ARGS...: pkg for the ABI of the release (relAbi), with the
 # repositories and package cache under DIR (the release cache).  The caller
 # names the database: PKG_DBDIR for downloads, -r ROOT for installs.
 pkgFor() {
@@ -108,6 +108,6 @@ pkgFor() {
 # of FreeBSD-base into ROOT/var/db/pkg.
 pkgRootPrepare() {
 	mkdir -p "$2/usr/share/keys"
-	cp -R "${KEYS_DIR:-/usr/share/keys}/pkgbase-$relMajor" "$2/usr/share/keys/"
+	cp -R "${KEYS_DIR:-/usr/share/keys}/$relBaseKeys" "$2/usr/share/keys/"
 	pkgFor "$1" -r "$2" update -r FreeBSD-base
 }

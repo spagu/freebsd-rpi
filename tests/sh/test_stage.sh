@@ -73,4 +73,36 @@ for f in $firmwareFiles overlays/mmc.dtbo overlays/disable-bt.dtbo u-boot.bin \
 done
 expectEq "Pi 5 device tree from the UEFI release" dtb5 "$(cat "$efi/bcm2712-rpi-5-b.dtb")"
 expectEq "loader is bootaa64.efi" efi "$(cat "$efi/EFI/BOOT/bootaa64.efi")"
+
+# armv7: no drivers in the root; the FAT partition of the stock GENERICSD image.
+PKG_ARCH=armv7
+releaseSet 15.1
+for f in $firmwareFilesArmv7; do echo "$f" > "$fw/$f"; done
+mkdir -p "$dir/boot/usr/local/share/u-boot/u-boot-rpi2"
+echo uboot2 > "$dir/boot/usr/local/share/u-boot/u-boot-rpi2/u-boot.bin"
+mkdir -p "$WORK/keys/pkg"
+echo portskey > "$WORK/keys/pkg/trusted"
+root7=$WORK/root7
+: > "$LOG"
+(stageRoot "$root7") && check ok "stageRoot runs (armv7)" || check fail "stageRoot armv7"
+for f in etc/fstab etc/rc.conf boot/loader.conf usr/share/doc/freebsd-rpi/licences/README.md; do
+	expectFile "armv7 root has $f" "$root7/$f"
+done
+for f in boot/modules etc/rc.d/rpi_modules etc/rc.d/rpi_wifi usr/local/sbin/freebsd-rpi-update usr/local/etc/pkg/repos/freebsd-rpi.conf; do
+	[ -e "$root7/$f" ] && check fail "armv7 root has $f" || check ok "armv7 root without $f"
+done
+grep -q kldxref "$LOG" && check fail "kldxref run for armv7" || check ok "no kldxref for armv7"
+expectFile "armv7: ports signing keys in the root for pkg" "$root7/usr/share/keys/pkg/trusted"
+expectIn "freebsd user (armv7)" "$LOG" "pw -R $root7 useradd freebsd"
+efi7=$WORK/efi7
+(stageBoot "$root7" "$efi7") && check ok "stageBoot runs (armv7)" || check fail "stageBoot armv7"
+for f in $firmwareFilesArmv7 overlays/mmc.dtbo EFI/BOOT/bootarm.efi config.txt licences/README.md; do
+	expectFile "armv7 FAT has $f" "$efi7/$f"
+done
+expectEq "u-boot of the Pi 2" uboot2 "$(cat "$efi7/u-boot.bin")"
+expectIn "32-bit config.txt" "$efi7/config.txt" "kernel7=u-boot.bin"
+for f in RPI_EFI.fd wifi.conf EFI/BOOT/bootaa64.efi armstub8.bin; do
+	[ -e "$efi7/$f" ] && check fail "armv7 FAT has $f" || check ok "armv7 FAT without $f"
+done
+unset PKG_ARCH
 finish

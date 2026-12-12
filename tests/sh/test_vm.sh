@@ -229,16 +229,23 @@ out=$(sh "$S/guest.sh" 15.1 3 2>&1) && st=0 || st=$?
 expectEq "guest.sh runs" 0 "$st"
 expectIn "guest.sh drops the images of earlier builds in the VM" "$S/guest.sh" 'rm -f "$OUT"/freebsd-rpi-*.img*'
 expectEq "guest.sh runs three steps" 3 "$(grep -c '^make ' "$LOG")"
-expectIn "guest.sh image step" "$LOG" "make image RELEASE=15.1 BUILD=3 CACHE=/root/cache WORK=/root/work OUT=/root/out"
+expectIn "guest.sh image step" "$LOG" "make image RELEASE=15.1 BUILD=3 ARCH=aarch64 CACHE=/root/cache WORK=/root/work OUT=/root/out"
 out=$(sh "$S/guest.sh" 2>&1) && st=0 || st=$?
 expectEq "guest.sh needs two arguments" 1 "$st"
 : > "$LOG"
 sh "$S/guest.sh" 15.1 3 lite > /dev/null 2>&1
-expectIn "guest.sh lite step" "$LOG" "make image-lite RELEASE=15.1 BUILD=3 CACHE=/root/cache WORK=/root/work OUT=/root/out"
+expectIn "guest.sh lite step" "$LOG" "make image-lite RELEASE=15.1 BUILD=3 ARCH=aarch64 CACHE=/root/cache WORK=/root/work OUT=/root/out"
 : > "$LOG"
 sh "$S/guest.sh" 15.1 3 micro > /dev/null 2>&1
-expectIn "guest.sh micro step" "$LOG" "make image-micro RELEASE=15.1 BUILD=3 CACHE=/root/cache WORK=/root/work OUT=/root/out"
+expectIn "guest.sh micro step" "$LOG" "make image-micro RELEASE=15.1 BUILD=3 ARCH=aarch64 CACHE=/root/cache WORK=/root/work OUT=/root/out"
 expectIn "guest.sh removes the old images" "$LOG.rm" "rm -f /root/out/freebsd-rpi-*.img*"
+: > "$LOG"
+PKG_ARCH=armv7 sh "$S/guest.sh" 15.1 3 > /dev/null 2>&1
+expectIn "guest.sh armv7: fetch for armv7" "$LOG" "make fetch RELEASE=15.1 ARCH=armv7"
+expectIn "guest.sh armv7: image for armv7" "$LOG" "make image RELEASE=15.1 BUILD=3 ARCH=armv7"
+expectEq "guest.sh armv7: no modules step" 0 "$(grep -c '^make modules' "$LOG")"
+out=$(PKG_ARCH=armv7 sh "$S/guest.sh" 15.1 3 lite 2>&1) && st=0 || st=$?
+expectEq "guest.sh armv7: the full image only" 1 "$st"
 /bin/rm -f "$BIN/rm"
 out=$(sh "$S/guest.sh" 15.1 3 huge 2>&1) && st=0 || st=$?
 expectEq "guest.sh refuses an unknown kind" 1 "$st"

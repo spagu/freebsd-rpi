@@ -4,6 +4,10 @@ All notable changes. Format: [Keep a Changelog](https://keepachangelog.com/en/1.
 
 ## [Unreleased]
 
+### Added
+
+- armv7 image for the Pi 2 Model B v1.1: `make image ARCH=armv7` / `make vm-image ARCH=armv7` builds `freebsd-rpi-armv7-15.1-<n>.img` (FreeBSD 15.1 only; laid out like the stock GENERICSD image, no drivers). `releaseSet` gives `relTag`, `relBaseKeys` and `relPortsUrl`; `stage.sh` is split into `stageDrivers`, `stageFirmware` and `stageBootArmv7`. Built in the VM (263 MB, 54 MB as `.img.xz`); not booted.
+
 ### Changed
 
 - `v15.1-1` is now a regular release, the first one (it was a pre-release); the images are the same. `make release-images` still creates a new tag as a pre-release unless `PRERELEASE=0`.

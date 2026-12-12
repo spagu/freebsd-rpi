@@ -10,11 +10,21 @@
 
 # Releases the build accepts, oldest first.
 supportedReleases="15.1 15.2 16.0"
+# Releases with base packages for armv7 (pkg.FreeBSD.org has no
+# base_release_2 for it yet).
+armv7Releases="15.1"
 
 # releaseSet RELEASE: check RELEASE and set
 #   relMajor   15
 #   relMinor   1
-#   relArch    aarch64 (PKG_ARCH: amd64 for the laptop packages)
+#   relArch    aarch64 (PKG_ARCH: armv7 for the 32-bit image, amd64 for the
+#              laptop packages)
+#   relTag     15.1, or armv7-15.1: names the cache and the image
+#   relBaseKeys the directory below /usr/share/keys that signs the base
+#              packages: pkgbase-15; pkg for armv7, whose base packages
+#              carry the signature of the ports repository
+#   relPortsUrl the repository of the boot packages: quarterly, or latest
+#              for armv7, which has no quarterly one
 #   relAbi     FreeBSD:15:aarch64
 #   relBaseUrl pkg+https://pkg.FreeBSD.org/FreeBSD:15:aarch64/base_release_1
 #   relKmods   kmods_1 (the module repository of this release)
@@ -30,7 +40,23 @@ releaseSet() {
 	relMajor=${1%%.*}
 	relMinor=${1#*.}
 	relArch=${PKG_ARCH:-aarch64}
+	relTag=$1
+	relPortsBranch=quarterly
+	relBaseKeys=pkgbase-$relMajor
+	if [ "$relArch" = armv7 ]; then
+		case " $armv7Releases " in
+		*" $1 "*) ;;
+		*)
+			echo "no armv7 base packages for $1 (armv7: $armv7Releases)" >&2
+			return 1
+			;;
+		esac
+		relTag=armv7-$1
+		relPortsBranch=latest
+		relBaseKeys=pkg
+	fi
 	relAbi="FreeBSD:$relMajor:$relArch"
+	relPortsUrl="pkg+https://pkg.FreeBSD.org/$relAbi/$relPortsBranch"
 	relBaseUrl="pkg+https://pkg.FreeBSD.org/$relAbi/base_release_$relMinor"
 	relKmods="kmods_$relMinor"
 }

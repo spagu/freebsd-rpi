@@ -18,6 +18,23 @@ expectEq "15.1 ABI" FreeBSD:15:aarch64 "$relAbi"
 expectEq "15.1 base URL" pkg+https://pkg.FreeBSD.org/FreeBSD:15:aarch64/base_release_1 "$relBaseUrl"
 expectEq "15.1 module repository" kmods_1 "$relKmods"
 
+expectEq "15.1 tag" 15.1 "$relTag"
+expectEq "15.1 base packages signed with the pkgbase key" pkgbase-15 "$relBaseKeys"
+expectEq "15.1 boot packages from quarterly" pkg+https://pkg.FreeBSD.org/FreeBSD:15:aarch64/quarterly "$relPortsUrl"
+
+# armv7: its own tag, boot packages from latest, only releases with base packages.
+PKG_ARCH=armv7
+releaseSet 15.1
+expectEq "armv7 ABI" FreeBSD:15:armv7 "$relAbi"
+expectEq "armv7 tag" armv7-15.1 "$relTag"
+expectEq "armv7 base URL" pkg+https://pkg.FreeBSD.org/FreeBSD:15:armv7/base_release_1 "$relBaseUrl"
+expectEq "armv7 base packages signed with the ports key" pkg "$relBaseKeys"
+expectEq "armv7 boot packages from latest" pkg+https://pkg.FreeBSD.org/FreeBSD:15:armv7/latest "$relPortsUrl"
+err=$(releaseSet 15.2 2>&1) && status=0 || status=$?
+expectEq "armv7 15.2 refused" 1 "$status"
+case $err in "no armv7 base packages for 15.2"*) check ok "armv7 15.2 message" ;; *) check fail "armv7 message: $err" ;; esac
+unset PKG_ARCH
+
 releaseSet 15.2
 expectEq "15.2 shares the ABI of 15" FreeBSD:15:aarch64 "$relAbi"
 expectEq "15.2 module repository" kmods_2 "$relKmods"

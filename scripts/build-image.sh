@@ -13,7 +13,9 @@
 #
 # Environment: CACHE (default ./cache), WORK (./work), OUT (./out),
 # USB_DEVICE (off, serial, net, serialnet: Zero 2 W USB device mode, see
-# scripts/lib/usbdevice.sh; default off).
+# scripts/lib/usbdevice.sh; default off), PKG_ARCH=armv7 (the 32-bit image
+# for the Pi 2 Model B v1.1, out/freebsd-rpi-armv7-RELEASE-N.img: no driver
+# modules, so no build-modules.sh run).
 # Runs on FreeBSD as root, any architecture (makefs and mkimg are not tied
 # to one); run fetch.sh and build-modules.sh for RELEASE first.
 set -eu
@@ -34,12 +36,12 @@ releaseSet "$1" || exit 1
 build=${2:-1}
 need pkg makefs mkimg kldxref pw xz sha256
 [ "$(id -u)" = 0 ] || die "run as root: the root file system keeps owners and modes"
-dir=${CACHE:-./cache}/$1
-work=${WORK:-./work}/$1
+dir=${CACHE:-./cache}/$relTag
+work=${WORK:-./work}/$relTag
 out=${OUT:-./out}
-name=freebsd-rpi-$1-$build
-[ -d "$dir/boot" ] || die "no boot files for $1: run scripts/fetch.sh $1"
-[ -d "$dir/modules" ] || die "no modules for $1: run scripts/build-modules.sh $1"
+name=freebsd-rpi-$relTag-$build
+[ -d "$dir/boot" ] || die "no boot files for $relTag: run scripts/fetch.sh $1"
+[ "$relArch" = armv7 ] || [ -d "$dir/modules" ] || die "no modules for $1: run scripts/build-modules.sh $1"
 
 checkLicences
 removeTree "${work:?}"
@@ -49,7 +51,7 @@ say "root file system"
 stageRoot "$work/root"
 say "FAT partition"
 stageBoot "$work/root" "$work/efi"
-usbDeviceStage "$work/root" "$work/efi" "${USB_DEVICE:-off}"
+[ "$relArch" = armv7 ] || usbDeviceStage "$work/root" "$work/efi" "${USB_DEVICE:-off}"
 say "licence check of the staged files"
 checkStaged "$work"
 stageTrim "$work/root"

@@ -84,6 +84,10 @@ The Pi 2 came in two versions. The v1.2 has the 64-bit BCM2837 of the Pi 3, so t
 
 The v1.1 (BCM2836) is 32-bit and cannot run this image. Neither can the Pi 1, the first Zero or the Zero W: they are ARMv6, which FreeBSD 15 no longer supports. The revision is printed on the board, next to the name.
 
+### 32-bit image for the Pi 2 Model B v1.1 (experimental)
+
+`make vm-image ARCH=armv7` builds `freebsd-rpi-armv7-15.1-<n>.img`: FreeBSD armv7 laid out like the stock GENERICSD image, with the same accounts and settings as the other images and no drivers of ours (they are built for arm64 only). It exists for 15.1 only, because FreeBSD publishes no armv7 base packages for 15.2 yet. The image has been built and its files checked; it has not been booted, neither on a board nor in qemu.
+
 ## Wi-Fi at the first boot
 
 Every image has `wifi.conf` at the top of the FAT partition. Put `ssid=` and `password=` of your network in it after writing the card and the board joins that network at boot, so a Zero 2 W comes up without a cable or a screen. Details: [docs/BUILD.md](docs/BUILD.md#wi-fi-at-the-first-boot). Not yet tried on a board **[U]**.

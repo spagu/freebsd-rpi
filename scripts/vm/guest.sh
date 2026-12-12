@@ -26,6 +26,9 @@ fi
 case $kind in full) target=image ;; *) target=image-$kind ;; esac
 # Images of earlier builds would be copied to the host again with this one.
 rm -f "$OUT"/freebsd-rpi-*.img*
-make fetch RELEASE="$1"
-make modules RELEASE="$1"
-make "$target" RELEASE="$1" BUILD="$2"
+# PKG_ARCH=armv7: the 32-bit full image, which has no driver modules.
+arch=${PKG_ARCH:-aarch64}
+[ "$arch" != armv7 ] || [ "$kind" = full ] || { echo "armv7: the full image only" >&2; exit 1; }
+make fetch RELEASE="$1" ARCH="$arch"
+[ "$arch" = armv7 ] || make modules RELEASE="$1"
+make "$target" RELEASE="$1" BUILD="$2" ARCH="$arch"

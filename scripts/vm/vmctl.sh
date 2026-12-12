@@ -15,7 +15,7 @@
 # /out (result).
 # Native mode sets VM_DIR, VM_REPO, VM_OUT, VM_FW_DIR instead.  Environment: VM_RELEASE (FreeBSD VM image, default
 # 15.1-RELEASE), VM_CPUS (12), VM_MEM (8G), VM_DISK_GB (40), VM_SSH_PORT
-# (2222), VM_BOOT_WAIT (seconds to wait for ssh, 1800), USB_DEVICE and
+# (2222), VM_BOOT_WAIT (seconds to wait for ssh, 1800), PKG_ARCH, USB_DEVICE and
 # RELEASE_BUILD (passed to the build), HOST_IDS (uid:gid to give /vm, /out).
 set -eu
 here=$(cd "$(dirname "$0")" && pwd)
@@ -145,7 +145,7 @@ vmBuild() {
 	vmSync
 	[ "$3" != packages ] || vmKeyIn
 	vmStatus=0
-	vmSsh "USB_DEVICE=${USB_DEVICE:-off} RELEASE_BUILD=${RELEASE_BUILD:-0} sh /root/freebsd-rpi/scripts/vm/guest.sh $1 $2 $3" || vmStatus=$?
+	vmSsh "PKG_ARCH=${PKG_ARCH:-aarch64} USB_DEVICE=${USB_DEVICE:-off} RELEASE_BUILD=${RELEASE_BUILD:-0} sh /root/freebsd-rpi/scripts/vm/guest.sh $1 $2 $3" || vmStatus=$?
 	[ "$3" != packages ] || vmKeyOut
 	[ "$vmStatus" -eq 0 ] || exit "$vmStatus"
 	say "copying the image out"

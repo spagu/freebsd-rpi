@@ -38,6 +38,7 @@ The summaries below are a reading of the texts, not legal advice. The texts deci
 ## u-boot: `licences/u-boot/`
 
 - Files: `u-boot.bin` (Pi 3 B, Pi 4, Pi 400, Zero 2 W).
+- armv7 image: `u-boot.bin` is from port `sysutils/u-boot-rpi2` (U-Boot 2025.04) and the firmware from `sysutils/rpi-firmware` 1.20230405, the versions of the armv7 `latest` package repository; same licences.
 - Version: port `sysutils/u-boot-rpi-arm64`, U-Boot v2026.10 with the port's patches and `rpi_arm64_fragment`.
 - Source: https://github.com/u-boot/u-boot/tree/v2026.10/Licenses, files `README` and `gpl-2.0.txt`; distfile `u-boot-v2026.10.tar.bz2` (SHA-256 `3f856da3cbbc93af51ff95fde18588a348b4a26723b01d9841e999d988481015`, from the port's `distinfo`).
 - Licence: GPL-2.0-or-later for U-Boot as a whole, files under other licences as listed in `Licenses/README`. `LICENCE.README`, `LICENCE.gpl-2.0`. See "GPL sources".

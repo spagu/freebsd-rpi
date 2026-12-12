@@ -1,2 +1,4 @@
-# Root shell on the console and the serial port; no getty or login in the lite image.
-console	"/bin/sh"	vt100	on	secure
+# Root shell on the console and the serial port, without a password: getty
+# opens the terminal (so the shell has job control) and, by the entry
+# "console" of /etc/gettytab, runs /etc/console-login instead of login.
+console	"/usr/libexec/getty console"	vt100	on	secure

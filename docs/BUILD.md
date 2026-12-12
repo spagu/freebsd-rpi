@@ -214,10 +214,10 @@ Why a memory root and not a read-only UFS on the card: one partition, nothing to
 
 The memory root (`work/lite-15.1/root`, `scripts/lib/litestage.sh`):
 
-- `/rescue/rescue` from `FreeBSD-rescue`, one crunched binary (sh, init, ifconfig, dhclient, mount, kldload, ...), stripped; every command name is a symlink to it in `/rescue`, `/bin` and `/sbin`; `/sbin/init` is the rescue init.
-- Programs `/rescue` lacks (`liteExtraBins`: sshd with its helpers sshd-session and sshd-auth, ssh-keygen, wpa_supplicant, ntpd) stripped, with exactly the libraries `ldd` lists for them, plus `ld-elf.so.1`, `dhclient-script` and the account files (`liteExtraFiles`).
+- `/rescue/rescue` from `FreeBSD-rescue`, one crunched binary (sh, init, ifconfig, dhclient, mount, kldload, ...), stripped; every command name is a symlink to it in `/rescue`, `/bin` and `/sbin`; `/sbin/init` is the rescue init. A file of `/rescue` that is not a hard link to the binary (`dhclient-script`) is copied as it is.
+- Programs `/rescue` lacks (`liteExtraBins`: sshd with its helpers sshd-session and sshd-auth, ssh-keygen, wpa_supplicant, ntpd, getty) stripped, with exactly the libraries `ldd` lists for them, plus `ld-elf.so.1`, `dhclient-script` and the account files (`liteExtraFiles`).
 - Kernel modules GENERIC lacks (`liteKernelModules`: wlan, crypto, netgraph and the Bluetooth ones) in `/boot/kernel`, our modules in `/boot/modules` (stripped, `kldxref`), Wi-Fi firmware in `/boot/firmware` and `boards.sh`. Bluetooth firmware and `freebsd-rpi-update` are left out.
-- [files/lite/rc](../files/lite/rc) replaces `/etc/rc` and rc.d: tmpfs on `/var` and `/tmp`, FAT mounted read-only on `/boot/efi`, the board's modules (`modulesRun`, as `rpi_modules`), Wi-Fi, DHCP on every interface, sshd, ntpd. The console runs a root shell (`files/lite/ttys`); there is no getty or login.
+- [files/lite/rc](../files/lite/rc) replaces `/etc/rc` and rc.d: tmpfs on `/var` and `/tmp`, FAT mounted read-only on `/boot/efi`, the board's modules (`modulesRun`, as `rpi_modules`), Wi-Fi, DHCP on every interface, sshd, ntpd. The memory root is made writable first (`mount -u -o rw /`; the kernel mounts it read-only). The console runs a root shell without a password: `getty` with the entry `console` of [files/lite/gettytab](../files/lite/gettytab), which runs [files/lite/console-login](../files/lite/console-login) in place of `login` (a shell named directly in `ttys` gets the terminal name as a script to run and exits). [files/lite/dhclient-enter-hooks](../files/lite/dhclient-enter-hooks) sets `resolvconf_enable=NO`, so `dhclient-script` writes `/etc/resolv.conf` itself (there is no `/sbin/resolvconf`). The small termcap of the base system (`/etc/termcap.small`: vt100, xterm) is `/usr/share/misc/termcap`.
 
 ### Settings from the FAT partition
 
@@ -232,18 +232,32 @@ Edit the card on any computer; files in `rpi-lite/` (templates from [files/lite/
 
 ### Updates, limits
 
-There is no pkg and no package database on the board. To update, write the new image, or replace on the FAT partition `boot/kernel/kernel`, `boot/mfsroot.gz` (a new root) and the firmware files. Changes made on the running board (files in `/etc`, installed programs) are gone at the next boot. No man pages, no compiler, no `freebsd-rpi-update`, no Bluetooth firmware, no `growfs`. The licences are on the FAT partition (`licences/`), as in the full image; `checkStaged` checks the FAT files (now including `boot/` and `rpi-lite/`, see `licences/manifest`), `/boot/modules` and `/boot/firmware`.
+There is no pkg and no package database on the board. To update, write the new image, or replace on the FAT partition `boot/kernel/kernel`, `boot/mfsroot.gz` (a new root; `boot/mfsroot` in the micro image) and the firmware files. Changes made on the running board (files in `/etc`, installed programs) are gone at the next boot. No man pages, no compiler, no `freebsd-rpi-update`, no Bluetooth firmware, no `growfs`. The licences are on the FAT partition (`licences/`), as in the full image; `checkStaged` checks the FAT files (now including `boot/` and `rpi-lite/`, see `licences/manifest`), `/boot/modules` and `/boot/firmware`.
 
-### Unverified until the first build and boot **[U]**
+### Checked in qemu, unverified on the boards
 
-- The package names in `litePackages` (for example `FreeBSD-rescue`, `FreeBSD-wpa`, `FreeBSD-dhclient`): `pkg` stops on a wrong one; adjust the list.
+Both images boot in `qemu-system-aarch64 -machine virt` with the edk2 firmware and 512 MB of memory (2026-12-12, builds lite 8 and micro 7) **[M]**: the loader loads the kernel and the root (`/boot/mfsroot.gz` unpacked, or `/boot/mfsroot` as it is; the name in `loader.conf` is `/boot/mfsroot`, because the loader does not unpack a file it is asked for by a name ending in `.gz`), GENERIC mounts `/dev/md0`, rc mounts the FAT partition and reads `rpi-lite/`, DHCP sets the address and `/etc/resolv.conf`, sshd accepts a key from `rpi-lite/authorized_keys`, the console has its shell; about 355 MB (lite) and 374 MB (micro) of the 512 MB stay free. Not covered by qemu, **[U]** until a boot on each board: the Raspberry Pi firmware, u-boot and the Pi 5 UEFI path, the board detection and our modules, Wi-Fi with `wpa_supplicant`, the boot time.
+
+
 - The module list `liteKernelModules` and which of them GENERIC has built in (a missing file is reported as a note). A module our drivers need and the list lacks shows as "rpi_modules: not loaded: ..." on the console; add it. `ls -S` of the scratch root's modules is in the build output.
-- That the loader accepts `mfsroot_type="mfs_root"` with a `.gz` file, that GENERIC mounts `/dev/md0` as root, that `dhclient-script` works with the commands in `/rescue`, that sshd runs with `UsePAM no`, and that the console shell starts from `ttys`.
-- Sizes: kernel, `/rescue/rescue`, sshd with its libraries, modules, firmware, memory root, `.img`, `.img.xz`; boot time from firmware to the shell and to ssh, per board, against the full image.
+- Boot time from firmware to the shell and to ssh, per board, against the full image.
+
+### Micro image
+
+`make image-micro RELEASE=15.1` or `make vm-image-micro RELEASE=15.1` (`scripts/build-lite.sh RELEASE N micro`) writes `out/freebsd-rpi-micro-15.1-1.img` and `.img.xz`: the lite image made as small to download as it gets with the GENERIC kernel. Measured (build 7): 65 MiB `.img`, 13.7 MiB `.img.xz` **[M]** (lite: 51 MiB and 24 MiB). Same layout, settings (`rpi-lite/`), rc and drivers as the lite image; the differences:
+
+- No `/rescue` (17 MB) and no `FreeBSD-rescue`: the programs of `microBins` (init, sh, mount, ifconfig, dhclient, route, kldload, ls, ps, ping, sed, grep and the like, with sshd, ssh-keygen, wpa_supplicant and getty) from the base packages, dynamic, with the libraries `ldd` lists. The root is 28 MB against 43 MB. What a console session misses is added to `microBins` (paths checked against the 15.1 packages).
+- No ntpd (`ntpEnable` is ignored): the clock starts at the build time of the kernel on boards without a battery clock.
+- The root is `boot/mfsroot`, not compressed: xz packs it better than gzip, so the download is smaller; the `.img` is larger for it and the loader reads 28 MB from the card instead of unpacking 16 MB.
+- GENERIC stays (14.5 MiB on the card, 4.4 MiB of the download); a kernel of our own is the next step down (BACKLOG.md).
+
+## One build at a time in the VM
+
+`vm-image`, `vm-image-lite`, `vm-image-micro` and `vm-packages` take the lock `vm/build.lock` and stop when another build holds it: a second build would replace the repository copy in the VM under the first ("make: getcwd: No such file or directory") and power the VM off when it ends. After a killed build remove the directory by hand.
 
 ## Publishing the images
 
-`make release-images TAG=v<release>-<build>` (`scripts/release-images.sh`, by hand, any host with `gh` logged in; `-n` only checks and lists) attaches every `out/freebsd-rpi-*.img.xz` (full and lite) and its `.sha256` file to the GitHub release `TAG` of `spagu/freebsd-rpi` (`IMAGE_REPO`). Each image is checked against its `.sha256` file first; a mismatch stops before anything is uploaded. A new release is a pre-release unless `PRERELEASE=0`; an existing one gets the files replaced (`--clobber`). The notes list each file with its SHA-256, after the text of `RELEASE_NOTES`. The raw `.img` files are not attached, and the images are not kept in git (`out/` is ignored). A release that is not a pre-release also needs what BACKLOG.md lists for it: `RELEASE_BUILD=1`, a boot on every board and the GPL sources next to the image.
+`make release-images TAG=v<release>-<build>` (`scripts/release-images.sh`, by hand, any host with `gh` logged in; `-n` only checks and lists) attaches every `out/freebsd-rpi-*.img.xz` (full, lite and micro) and its `.sha256` file to the GitHub release `TAG` of `spagu/freebsd-rpi` (`IMAGE_REPO`). Each image is checked against its `.sha256` file first; a mismatch stops before anything is uploaded. A new release is a pre-release unless `PRERELEASE=0`; an existing one gets the files replaced (`--clobber`). The notes list each file with its SHA-256, after the text of `RELEASE_NOTES`. The raw `.img` files are not attached, and the images are not kept in git (`out/` is ignored). A release that is not a pre-release also needs what BACKLOG.md lists for it: `RELEASE_BUILD=1`, a boot on every board and the GPL sources next to the image.
 
 ## Writing the card
 

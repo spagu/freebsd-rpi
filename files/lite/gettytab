@@ -1,0 +1,8 @@
+# gettytab of the lite and micro images: the entry "console" is used by
+# /etc/ttys; getty stops without an entry "default".
+# al: no user name prompt; lo: the program run instead of /usr/bin/login.
+default:\
+	:np:sp#0:
+
+console:\
+	:al=root:lo=/etc/console-login:np:sp#0:

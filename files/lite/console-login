@@ -1,0 +1,13 @@
+#!/bin/sh
+# SPDX-License-Identifier: BSD-2-Clause
+#
+# Copyright (c) 2026 The freebsd-rpi authors
+#
+# Run by getty in place of login (lo= in /etc/gettytab) on the console of the
+# lite and micro images: a root shell.  getty passes login's arguments
+# ("-fp root"); they are not used.
+PATH=/rescue:/sbin:/bin:/usr/sbin:/usr/bin:/usr/local/sbin
+HOME=/
+export PATH HOME
+cd /
+exec /bin/sh -i

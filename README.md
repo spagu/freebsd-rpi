@@ -91,7 +91,7 @@ The image gets `dtoverlay=dwc2,dr_mode=peripheral` in `[pi02]` of `config.txt` (
 
 ## Build
 
-Two images are built. The **full image** (`make image`) is the stock-like FreeBSD root on the card with pkg and base upgrades. The **lite image** (`make image-lite`, `make vm-image-lite`) is 51 MiB written, 24 MiB as `.img.xz` **[M]**, not yet booted on a board **[U]**: the GENERIC kernel, `/rescue` plus sshd, wpa_supplicant and ntpd, our drivers and firmware, in a compressed memory root loaded from the FAT partition; settings (`lite.conf`, Wi-Fi, ssh keys) are plain files on the FAT partition. It has no pkg, no man pages, no compiler and no Bluetooth firmware, nothing written on the board survives a reboot, and it is updated by replacing the image or the kernel and root files on the FAT partition. Details and what is unverified: [docs/BUILD.md](docs/BUILD.md#lite-image).
+Three images are built. The **full image** (`make image`) is the stock-like FreeBSD root on the card with pkg and base upgrades. The **lite image** (`make image-lite`, `make vm-image-lite`) is 51 MiB written, 24 MiB as `.img.xz` **[M]**, not yet booted on a board **[U]**: the GENERIC kernel, `/rescue` plus sshd, wpa_supplicant and ntpd, our drivers and firmware, in a compressed memory root loaded from the FAT partition; settings (`lite.conf`, Wi-Fi, ssh keys) are plain files on the FAT partition. It has no pkg, no man pages, no compiler and no Bluetooth firmware, nothing written on the board survives a reboot, and it is updated by replacing the image or the kernel and root files on the FAT partition. The **micro image** (`make image-micro`, `make vm-image-micro`) is the lite image for the smallest download, 13.7 MiB as `.img.xz` and 65 MiB written **[M]**: no `/rescue` and no ntpd, a short list of ordinary programs instead, the root not compressed on the card. Lite and micro boot in qemu up to an ssh login **[M]**; neither has been booted on a board **[U]**. Details and what is unverified: [docs/BUILD.md](docs/BUILD.md#lite-image).
 
 No image has been built to the end yet **[U]**: the first `make vm-image` run was stopped after the VM booted and the build started. Full instructions, the source of every part and the hosts needed: [docs/BUILD.md](docs/BUILD.md).
 
@@ -104,6 +104,7 @@ make repo RELEASE=15.1       # SIGNING_KEY=file: signed pkg tree, out/pkg-repo-<
 make vm-packages RELEASE=15.1 # the same for the Pi in the FreeBSD VM
 make publish TAG=pkg-20261211 # by hand: merge, upload to the site release, start its deploy
 make image RELEASE=15.1      # out/freebsd-rpi-15.1-1.img and its SHA-256 (root)
+make image-lite RELEASE=15.1 # lite image; make image-micro: the micro image (vm-image-lite, vm-image-micro in the VM)
 make release-images TAG=v15.1-1 # by hand: out/freebsd-rpi-*.img.xz and SHA-256 files to the GitHub release (pre-release)
 make test lint               # host tests and shellcheck
 ```

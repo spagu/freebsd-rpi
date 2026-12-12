@@ -24,7 +24,7 @@
 RELEASE ?= 15.1
 BUILD ?= 1
 USB_DEVICE ?= off
-SCRIPTS = scripts/*.sh scripts/lib/*.sh scripts/vm/*.sh tests/run.sh tests/sh/*.sh files/rpi_boards.sh files/rc.d/rpi_modules files/lite/rc files/freebsd-rpi-update
+SCRIPTS = scripts/*.sh scripts/lib/*.sh scripts/vm/*.sh tests/run.sh tests/sh/*.sh files/rpi_boards.sh files/rc.d/rpi_modules files/lite/rc files/lite/console-login files/freebsd-rpi-update
 
 help:
 	@sed -n '3,22p' Makefile | sed 's/^# *//'

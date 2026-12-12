@@ -28,10 +28,12 @@ waitForFat() {
 	[ -e /dev/msdosfs/EFI ]
 }
 
+# The kernel mounts the memory root read-only; /etc/resolv.conf and the like need it writable.
+mount -u -o rw /
 mount -t tmpfs tmpfs /var
 mount -t tmpfs -o mode=1777 tmpfs /tmp
-mkdir -p /var/run /var/log /var/empty /var/db /var/tmp /var/ssh
-if waitForFat && mount -t msdosfs -o ro,noatime -m 0600 -M 0700 /dev/msdosfs/EFI /boot/efi; then
+mkdir -p /var/run/dhclient /var/log /var/empty /var/db /var/tmp /var/ssh
+if waitForFat && mount_msdosfs -o ro -o noatime -m 0600 -M 0700 /dev/msdosfs/EFI /boot/efi; then
 	[ ! -r "$settingsDir/lite.conf" ] || . "$settingsDir/lite.conf"
 else
 	echo "rc: FAT partition not mounted, default settings"

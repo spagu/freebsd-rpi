@@ -46,10 +46,11 @@ expectIn "donor installs litePackages" "$LOG" "install -r FreeBSD-base $litePack
 d=$WORK/donor
 mkdir -p "$d/rescue" "$d/usr/sbin" "$d/usr/bin" "$d/sbin" "$d/lib" "$d/usr/lib" "$d/libexec" "$d/usr/libexec" "$d/etc" "$d/boot/kernel" "$d/boot/lua" "$d/boot/defaults"
 echo crunched > "$d/rescue/rescue"
-for c in sh init ifconfig dhclient; do ln "$d/rescue/rescue" "$d/rescue/$c" 2> /dev/null || cp "$d/rescue/rescue" "$d/rescue/$c"; done
-for f in usr/sbin/sshd usr/bin/ssh-keygen usr/sbin/wpa_supplicant usr/sbin/ntpd usr/libexec/sshd-session usr/libexec/sshd-auth \
+for c in sh init ifconfig dhclient; do ln "$d/rescue/rescue" "$d/rescue/$c"; done
+echo script > "$d/rescue/dhclient-script"
+for f in usr/sbin/sshd usr/bin/ssh-keygen usr/sbin/wpa_supplicant usr/sbin/ntpd usr/libexec/sshd-session usr/libexec/sshd-auth usr/libexec/getty \
     lib/libc.so.7 usr/lib/libpam.so.6 libexec/ld-elf.so.1 sbin/dhclient-script \
-    etc/master.passwd etc/passwd etc/pwd.db etc/spwd.db etc/group; do echo "$f" > "$d/$f"; done
+    etc/master.passwd etc/passwd etc/pwd.db etc/spwd.db etc/group etc/termcap.small; do echo "$f" > "$d/$f"; done
 echo kernel > "$d/boot/kernel/kernel"
 echo wlan > "$d/boot/kernel/wlan.ko"
 echo ng > "$d/boot/kernel/netgraph.ko"
@@ -66,6 +67,8 @@ expectEq "command link in /rescue" rescue "$(readlink "$r/rescue/sh")"
 expectEq "command link in /bin" /rescue/sh "$(readlink "$r/bin/sh")"
 expectEq "init link in /sbin" /rescue/init "$(readlink "$r/sbin/init")"
 [ ! -L "$r/rescue/rescue" ] && check ok "rescue is not linked to itself" || check fail "rescue self link"
+[ ! -L "$r/rescue/dhclient-script" ] && check ok "a script of /rescue is not linked to the binary" || check fail "script linked to rescue"
+expectEq "script of /rescue copied" script "$(cat "$r/rescue/dhclient-script")"
 
 # liteLibs
 expectEq "ldd paths only" "/lib/libc.so.7
@@ -79,6 +82,9 @@ for f in usr/sbin/sshd usr/bin/ssh-keygen usr/sbin/wpa_supplicant lib/libc.so.7 
     libexec/ld-elf.so.1 sbin/dhclient-script etc/master.passwd etc/group usr/libexec/sshd-session usr/libexec/sshd-auth; do
 	expectFile "extras have $f" "$r/$f"
 done
+expectEq "small termcap where the line editor reads it" etc/termcap.small "$(cat "$r/usr/share/misc/termcap")"
+[ ! -L "$r/sbin/dhclient-script" ] && check ok "extra file replaces the link of liteRescue" || check fail "extra file written through a link"
+expectEq "dhclient-script is the one of the scratch root" sbin/dhclient-script "$(cat "$r/sbin/dhclient-script")"
 expectIn "library stripped" "$LOG" "strip $r/lib/libc.so.7"
 expectIn "missing file noted" "$WORK/err" "not in the scratch root: etc/login.conf.db"
 touch "$r/rescue/ntpd"
@@ -105,7 +111,7 @@ expectIn "hints for our modules" "$LOG" "kldxref $r/boot/modules"
 
 # liteEtc
 liteEtc "$r"
-for f in etc/rc etc/ttys etc/dhclient-enter-hooks etc/ntp.conf etc/ssh/sshd_config etc/hosts boot/efi tmp var; do expectFile "etc: $f" "$r/$f"; done
+for f in etc/rc etc/ttys etc/gettytab etc/console-login etc/dhclient-enter-hooks etc/ntp.conf etc/ssh/sshd_config etc/hosts etc/fstab boot/efi tmp var root; do expectFile "etc: $f" "$r/$f"; done
 expectEq "rc is executable" 555 "$(stat -c %a "$r/etc/rc" 2> /dev/null || stat -f %Lp "$r/etc/rc")"
 
 # liteBoot and sizes
@@ -163,7 +169,15 @@ rc=$REPO/files/lite/rc
 sh -n "$rc" && check ok "rc parses" || check fail "rc syntax"
 for k in hostName wlanDevice modulesAdd modulesSkip sshEnable ntpEnable; do expectIn "rc default $k" "$rc" "$k="; done
 expectIn "rc reads settings from the FAT partition" "$rc" "/boot/efi/rpi-lite"
-expectIn "ttys root shell" "$REPO/files/lite/ttys" '"/bin/sh"'
+expectIn "ttys runs getty with the console entry" "$REPO/files/lite/ttys" '"/usr/libexec/getty console"'
+expectIn "gettytab has the default entry getty asks for" "$REPO/files/lite/gettytab" "default:"
+expectIn "gettytab: no login, our shell" "$REPO/files/lite/gettytab" ":al=root:lo=/etc/console-login:"
+sh -n "$REPO/files/lite/console-login" && check ok "console-login parses" || check fail "console-login syntax"
+expectIn "FAT mounted with mount_msdosfs (mount has no -m)" "$rc" "mount_msdosfs -o ro -o noatime -m 0600 -M 0700 /dev/msdosfs/EFI /boot/efi"
+expectIn "rc makes the memory root writable" "$rc" "mount -u -o rw /"
+expectIn "rc makes the pidfile directory of dhclient" "$rc" "/var/run/dhclient"
+case " $liteExtraBins " in *" usr/libexec/getty "*) check ok "lite has getty" ;; *) check fail "lite without getty" ;; esac
+case $microBins in *usr/libexec/getty*) check ok "micro has getty" ;; *) check fail "micro without getty" ;; esac
 expectIn "dhclient writes resolv.conf itself" "$REPO/files/lite/dhclient-enter-hooks" "resolvconf_enable=NO"
 expectIn "rc starts ntpd only when it is there" "$rc" "command -v ntpd"
 expectIn "sshd keys only" "$REPO/files/lite/sshd_config" "PasswordAuthentication no"

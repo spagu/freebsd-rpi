@@ -30,6 +30,7 @@ vmDiskGb=${VM_DISK_GB:-40}
 vmPort=${VM_SSH_PORT:-2222}
 vmWait=${VM_BOOT_WAIT:-1800}
 vmPid=
+vmLocked=0
 vmFw=${VM_FW_DIR:-/usr/share/AAVMF}
 vmFirmware "$vmFw"
 vmRepo=${VM_REPO:-/repo}
@@ -84,6 +85,7 @@ vmWaitSsh() {
 # the files back to the host user.  Runs at exit.
 vmStop() {
 	trap - EXIT
+	[ "$vmLocked" = 0 ] || rmdir "$vmDir/build.lock" 2> /dev/null || true
 	if [ -n "$vmPid" ] && kill -0 "$vmPid" 2> /dev/null; then
 		vmSsh 'shutdown -p now' > /dev/null 2>&1 || true
 		for _ in $(seq 1 "${VM_STOP_WAIT:-60}"); do
@@ -93,6 +95,18 @@ vmStop() {
 		kill "$vmPid" 2> /dev/null || true
 	fi
 	[ -z "${HOST_IDS:-}" ] || chown -R "$HOST_IDS" "$vmDir" "$vmOut" 2> /dev/null || true
+}
+
+# vmLock: one build at a time in a VM: a second one would replace the
+# repository copy under the first and power the VM off when it ends.  The
+# lock is the directory vmDir/build.lock, removed by vmStop at exit.
+vmLock() {
+	mkdir -p "$vmDir"
+	mkdir "$vmDir/build.lock" 2> /dev/null ||
+	    die "another build is running in this VM; if none is, remove $vmDir/build.lock"
+	vmLocked=1
+	trap vmStop EXIT
+	trap 'exit 130' INT TERM
 }
 
 # vmSyncList: the top-level entries of the repository that go into the VM:
@@ -125,6 +139,7 @@ vmKeyOut() { vmSsh 'rm -f /root/pkg-signing.key' || true; }
 
 # vmBuild RELEASE N KIND: (KIND full, lite, micro or packages) run guest.sh in the VM, then copy /root/out to /out.
 vmBuild() {
+	vmLock
 	vmStart
 	vmWaitSsh
 	vmSync

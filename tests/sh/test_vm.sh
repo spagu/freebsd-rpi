@@ -128,6 +128,13 @@ export VM_DIR="$WORK/ctl1" HOST_IDS=1000:1000
 run build 15.1 2
 expectEq "build runs" 0 "$st"
 expectFile "image copied out" "$WORK/out/img"
+[ ! -e "$VM_DIR/build.lock" ] && check ok "build lock removed at the end" || check fail "build lock left"
+mkdir "$VM_DIR/build.lock"
+run build 15.1 2
+expectEq "second build in the same VM stops" "1 error: another build is running in this VM; if none is, remove $VM_DIR/build.lock" "$st $out"
+expectFile "lock of the other build kept" "$VM_DIR/build.lock"
+rmdir "$VM_DIR/build.lock"
+run build 15.1 2
 expectIn "qemu: 12 cpus 8G" "$LOG" "-smp 12 -m 8G"
 expectIn "qemu: ssh port forward" "$LOG" "hostfwd=tcp:127.0.0.1:2222-:22"
 expectIn "build number and release passed" "$LOG" "sh /root/freebsd-rpi/scripts/vm/guest.sh 15.1 2"

@@ -23,15 +23,20 @@ liteDonor() {
 	pkgFor "$dir" -r "$1" install -r FreeBSD-base $litePackages
 }
 
-# liteCopy DONOR ROOT PATH: PATH (relative) from DONOR into ROOT, same mode; links resolved.
+# liteCopy DONOR ROOT PATH: PATH (relative) from DONOR into ROOT, same mode;
+# links resolved.  A link already at the target is removed first: cp would
+# write through it, and the links of liteRescue are absolute paths.
 liteCopy() {
 	mkdir -p "$2/$(dirname "$3")"
+	rm -f "$2/$3"
 	cp -L "$1/$3" "$2/$3"
 }
 
 # liteRescue DONOR ROOT: the crunched /rescue/rescue (stripped) once, and a
 # symlink per command name in /rescue, /bin and /sbin (the binary picks its
-# command from argv[0]); /sbin/init is the rescue init.
+# command from argv[0]); /sbin/init is the rescue init.  A file of /rescue
+# that is not a hard link to the binary (the script dhclient-script) is
+# copied as it is.
 liteRescue() {
 	[ -f "$1/rescue/rescue" ] || die "no /rescue/rescue in the scratch root: is FreeBSD-rescue in litePackages?"
 	mkdir -p "$2/rescue" "$2/bin" "$2/sbin"
@@ -40,7 +45,12 @@ liteRescue() {
 	for rPath in "$1"/rescue/*; do
 		rName=$(basename "$rPath")
 		[ "$rName" = rescue ] && continue
-		ln -sf rescue "$2/rescue/$rName"
+		# shellcheck disable=SC3013 # -ef: sh of FreeBSD, dash and bash have it
+		if [ "$rPath" -ef "$1/rescue/rescue" ]; then
+			ln -sf rescue "$2/rescue/$rName"
+		else
+			cp "$rPath" "$2/rescue/$rName"
+		fi
 		ln -sf "/rescue/$rName" "$2/bin/$rName"
 		ln -sf "/rescue/$rName" "$2/sbin/$rName"
 	done
@@ -53,7 +63,8 @@ liteLibs() {
 }
 
 # liteExtras DONOR ROOT: each program of liteExtraBins that /rescue does not
-# have, stripped, with its libraries (each once); then liteExtraFiles.
+# have, stripped, with its libraries (each once); then liteExtraFiles and
+# the small termcap.
 liteExtras() {
 	for xBin in $liteExtraBins; do
 		[ -e "$2/rescue/$(basename "$xBin")" ] && continue
@@ -69,6 +80,12 @@ liteExtras() {
 		[ -e "$1/$xFile" ] || { printf 'note: not in the scratch root: %s\n' "$xFile" >&2; continue; }
 		liteCopy "$1" "$2" "$xFile"
 	done
+	# The small termcap of the base system (vt100, xterm) under the name
+	# the shell's line editor reads; the full one is 200 KB.
+	if [ -f "$1/etc/termcap.small" ]; then
+		mkdir -p "$2/usr/share/misc"
+		cp "$1/etc/termcap.small" "$2/usr/share/misc/termcap"
+	fi
 }
 
 # liteKernelMods DONOR ROOT: the kernel modules of liteKernelModules into
@@ -97,14 +114,18 @@ liteDrivers() {
 	kldxref "$1/boot/modules"
 }
 
-# liteEtc ROOT: rc, ttys, the dhclient hook, sshd and ntpd settings, mount points, hosts.
+# liteEtc ROOT: rc, ttys with its gettytab and console shell, the dhclient hook, sshd and ntpd settings, mount points, hosts.
 liteEtc() {
-	mkdir -p "$1/etc/ssh" "$1/boot/efi" "$1/var" "$1/tmp" "$1/dev" "$1/usr/local/sbin"
+	mkdir -p "$1/etc/ssh" "$1/boot/efi" "$1/var" "$1/tmp" "$1/dev" "$1/root" "$1/usr/local/sbin"
 	install -m 0555 "$repo/files/lite/rc" "$1/etc/rc"
 	install -m 0444 "$repo/files/lite/ttys" "$1/etc/ttys"
+	install -m 0444 "$repo/files/lite/gettytab" "$1/etc/gettytab"
+	install -m 0555 "$repo/files/lite/console-login" "$1/etc/console-login"
 	install -m 0444 "$repo/files/lite/dhclient-enter-hooks" "$1/etc/dhclient-enter-hooks"
 	install -m 0444 "$repo/files/lite/ntp.conf" "$1/etc/ntp.conf"
 	install -m 0444 "$repo/files/lite/sshd_config" "$1/etc/ssh/sshd_config"
 	echo "127.0.0.1 localhost" > "$1/etc/hosts"
+	# Empty: mount -u of rc reads it and reports a missing file.
+	: > "$1/etc/fstab"
 	chmod 1777 "$1/tmp"
 }

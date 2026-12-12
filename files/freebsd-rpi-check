@@ -148,7 +148,7 @@ may look "Clock output (GPCLK)" "$(attached rpiclk)"
 may look LEDs "$(ls "$dev/led" 2> /dev/null | paste -sd ' ' -)"
 checkCard
 must USB "$(attached usbus)"
-may look "HDMI console" "$(attached 'fb|vtefifb')"
+may look "HDMI console" "$(dmesg | sed -En 's/^VT(\([a-z]+\): resolution .*)/vt\1/p; s/^(fb[0-9]+: [0-9]+x[0-9]+)\(.*/\1/p' | tail -n 1)"
 may look I2S "$(loaded bcm2835_i2s && echo bcm2835_i2s)"
 may ok "Real-time clock" "$(attached efirtc)"
 may ok NVMe "$(attached nvme)"

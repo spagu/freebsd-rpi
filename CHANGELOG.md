@@ -6,7 +6,7 @@ All notable changes. Format: [Keep a Changelog](https://keepachangelog.com/en/1.
 
 ### Added
 
-- `freebsd-rpi-check` and its man page: one line per function of the board (Wi-Fi, Bluetooth, sound, temperature, network, pins, SD card and more) with `ok`, `look`, `none` or `FAIL`, in the order of the board table of the site. Reads only.
+- `freebsd-rpi-check` and its man page: one line per function of the board (Wi-Fi, Bluetooth, sound, temperature, network, pins, SD card and more) with `ok`, `look`, `none` or `FAIL`, in the order of the board table of the site. Reads only; run on a Pi 4.
 - First boot on a board: the full 15.1 image (build 4) starts on a Zero 2 W, joins Wi-Fi from `wifi.conf` and loads `cywfm`, `ng_h4`, `rpitemp` and `rpipower`.
 - Driver packages for FreeBSD 15.2 published as `FreeBSD:15:aarch64/kmods_2` at https://freebsd.tradik.com/m/ports/ (five packages, signed; `kmods_1` unchanged). The 15.2 images point at it.
 - FreeBSD 15.2 images (full, lite, micro; build 1 of each, added to the release `v15.1-1`). `freebsd-rpi-audio` is pinned at commit `90585fe`, which builds against the 15.2 kernel sources, and the audio port follows (`portsCommit`). Its two new modules, `bcm2835_i2s` and `bcm2835_pwmaudio`, stay out of the image (`driverSkip`). The lite image boots in qemu to an ssh login; nothing was booted on a board.

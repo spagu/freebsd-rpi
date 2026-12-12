@@ -44,7 +44,7 @@ printf '%s\n' 'hw.fdt.model: Raspberry Pi Zero 2 W Rev 1.0' 'hw.ncpu: 4' 'hw.mod
     'hw.rpitemp.temperature: 48.4C' 'dev.cpu.0.freq_levels: 1000/-1 600/-1' 'dev.rpipower.0.%desc: Raspberry Pi power domains' \
     'dev.rpipower.0.throttled.now.under_voltage: 0' > "$S/sysctl"
 printf '%s\n' cywfm ng_h4 rp1fan rpirng rpiwdog bcm2835_i2s > "$S/kld"
-printf '%s\n' 'nexus0' '  bcmrng0' '  bcmwd0' '  uart0' '  spibus0' '  iicbus0' '  pwmbus0' '  usbus0' '  fb0' '  rpiclk0' '  efirtc0' '  nvme0' > "$S/devinfo"
+printf '%s\n' 'nexus0' '  bcmrng0' '  bcmwd0' '  uart0' '  spibus0' '  iicbus0' '  pwmbus0' '  usbus0' '  rpiclk0' '  efirtc0' '  nvme0' > "$S/devinfo"
 echo wlan0 > "$S/wlan"
 echo 'lo0 genet0' > "$S/ether"
 printf '\tssid Home channel 1 (2412 MHz 11g)\n\tregdomain ETSI country GB\n\tstatus: associated\n' > "$S/if.wlan0"
@@ -55,7 +55,8 @@ printf '    gateway: fe80::1%%wlan0\n' > "$S/route-inet6"
 : > "$S/ping-6"
 printf 'pin 00:\t1\npin 01:\t0\n' > "$S/gpio"
 echo '  Name: ubt0hci  Type: hci  ID: 1' > "$S/ngctl"
-echo 'mmcsd0: 32GB <SDHC SS32G 8.0 SN 1 MFG 08/2015 by 3 SD> at mmc0 50.0MHz/4bit/65535-block' > "$S/dmesg"
+echo 'fb0: 656x416(656x416@0,0) 32bpp' > "$S/dmesg"
+echo 'mmcsd0: 32GB <SDHC SS32G 8.0 SN 1 MFG 08/2015 by 3 SD> at mmc0 50.0MHz/4bit/65535-block' >> "$S/dmesg"
 echo 'pcm0: <VCHIQ audio> on vchiq0 (play)' > "$S/dev/sndstat"
 : > "$S/dev/led/ACT"
 run && check ok "status 0 without a FAIL" || check fail "status: $(cat "$S/out")"
@@ -75,7 +76,7 @@ line ok GPIO "2 pins"
 line look LEDs ACT
 line ok "SD card" "32GB, 50.0MHz"
 line ok USB usbus0
-line look "HDMI console" fb0
+line look "HDMI console" "fb0: 656x416"
 line ok "Real-time clock" efirtc0
 line ok "Under-voltage flags" none
 line ok Programs "no crash"
@@ -92,7 +93,8 @@ printf '\tstatus: no carrier\n' > "$S/if.wlan0"
 echo 'ue0' > "$S/ether"
 printf '\tstatus: no carrier\n' > "$S/if.ue0"
 printf '    gateway: 192.0.2.1\n' > "$S/route-inet"
-printf 'mmcsd0: 2GB <SD SU02G> at mmc0 25.0MHz/4bit/65535-block\nmmcsd0: Error indicated: 1 Timeout\n' > "$S/dmesg"
+printf 'VT(efifb): resolution 1920x1080\n' > "$S/dmesg"
+printf 'mmcsd0: 2GB <SD SU02G> at mmc0 25.0MHz/4bit/65535-block\nmmcsd0: Error indicated: 1 Timeout\n' >> "$S/dmesg"
 echo 'pid 12 (pkg), jid 0, uid 0: exited on signal 11 (core dumped)' > "$S/log"
 run && check fail "status 1 with a FAIL" || check ok "status 1 with a FAIL"
 expectIn "Pi 5: model from SMBIOS" "$S/out" "Raspberry Pi 5 Model B, FreeBSD"
@@ -104,6 +106,7 @@ line FAIL IPv4 "router does not answer"
 line none IPv6 "no default route"
 line FAIL "SD card" "errors in dmesg: 2GB, 25.0MHz"
 line FAIL "Under-voltage flags" "the supply is or was too weak"
+line look "HDMI console" "vt(efifb): resolution 1920x1080"
 line FAIL Programs "1 crashed"
 
 board empty

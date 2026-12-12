@@ -6,6 +6,7 @@ All notable changes. Format: [Keep a Changelog](https://keepachangelog.com/en/1.
 
 ### Fixed
 
+- `tests/sh/test_pkgbuild.sh` left an empty `FreeBSD-base/` directory in the repository: its `pkg` stub made a directory for `-r FreeBSD-base` (the repository name) as well as for `-r ROOT`.
 - `make vm-packages`: the VM image (BASIC-CLOUDINIT) has no `git`, so `build-packages.sh` stopped at once with `missing command: git`; `scripts/vm/guest.sh` installs `git` with `pkg` before the packages step.
 
 ### Changed

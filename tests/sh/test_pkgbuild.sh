@@ -25,7 +25,7 @@ SERVE=$WORK/serve
 export LOG SERVE
 stub "$BIN" fetch 'cp "$SERVE/$(basename "$4")" "$3"'
 # pkg: an install into a root leaves kernel sources in it.
-stub "$BIN" pkg 'while [ $# -gt 0 ]; do [ "$1" = -r ] && mkdir -p "$2/usr/src/sys/kern"; shift; done; exit 0'
+stub "$BIN" pkg 'while [ $# -gt 0 ]; do [ "$1" = -r ] && case $2 in /*) mkdir -p "$2/usr/src/sys/kern" ;; esac; shift; done; exit 0'
 stub "$BIN" git 'echo "git $*" >> "$LOG"; for last; do :; done; mkdir -p "$last/Mk"; : > "$last/Mk/bsd.port.mk"'
 # make: logs, and builds a package named after the port into PKGREPOSITORY.
 stub "$BIN" make 'echo "make $* OVERLAYS=$OVERLAYS" >> "$LOG"

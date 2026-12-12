@@ -44,10 +44,10 @@ expectIn "donor installs litePackages" "$LOG" "install -r FreeBSD-base $litePack
 
 # Fake scratch root.
 d=$WORK/donor
-mkdir -p "$d/rescue" "$d/usr/sbin" "$d/usr/bin" "$d/sbin" "$d/lib" "$d/usr/lib" "$d/libexec" "$d/etc" "$d/boot/kernel" "$d/boot/lua" "$d/boot/defaults"
+mkdir -p "$d/rescue" "$d/usr/sbin" "$d/usr/bin" "$d/sbin" "$d/lib" "$d/usr/lib" "$d/libexec" "$d/usr/libexec" "$d/etc" "$d/boot/kernel" "$d/boot/lua" "$d/boot/defaults"
 echo crunched > "$d/rescue/rescue"
 for c in sh init ifconfig dhclient; do ln "$d/rescue/rescue" "$d/rescue/$c" 2> /dev/null || cp "$d/rescue/rescue" "$d/rescue/$c"; done
-for f in usr/sbin/sshd usr/bin/ssh-keygen usr/sbin/wpa_supplicant usr/sbin/ntpd sbin/mount_tmpfs \
+for f in usr/sbin/sshd usr/bin/ssh-keygen usr/sbin/wpa_supplicant usr/sbin/ntpd usr/libexec/sshd-session usr/libexec/sshd-auth \
     lib/libc.so.7 usr/lib/libpam.so.6 libexec/ld-elf.so.1 sbin/dhclient-script \
     etc/master.passwd etc/passwd etc/pwd.db etc/spwd.db etc/group; do echo "$f" > "$d/$f"; done
 echo kernel > "$d/boot/kernel/kernel"
@@ -72,19 +72,19 @@ expectEq "ldd paths only" "/lib/libc.so.7
 /usr/lib/libpam.so.6" "$(liteLibs "$d" usr/sbin/sshd)"
 expectEq "ldd failure gives nothing" "" "$(liteLibs "$d" usr/sbin/ntpd)"
 
-# liteExtras: sshd with libs; mount_tmpfs skipped when rescue has it.
+# liteExtras: sshd with libs; a program is skipped when rescue has it.
 : > "$LOG"
 liteExtras "$d" "$r" 2> "$WORK/err"
 for f in usr/sbin/sshd usr/bin/ssh-keygen usr/sbin/wpa_supplicant lib/libc.so.7 usr/lib/libpam.so.6 \
-    libexec/ld-elf.so.1 sbin/dhclient-script etc/master.passwd etc/group sbin/mount_tmpfs; do
+    libexec/ld-elf.so.1 sbin/dhclient-script etc/master.passwd etc/group usr/libexec/sshd-session usr/libexec/sshd-auth; do
 	expectFile "extras have $f" "$r/$f"
 done
 expectIn "library stripped" "$LOG" "strip $r/lib/libc.so.7"
 expectIn "missing file noted" "$WORK/err" "not in the scratch root: etc/login.conf.db"
-touch "$r/rescue/mount_tmpfs"
-rm -f "$r/sbin/mount_tmpfs"
+touch "$r/rescue/ntpd"
+rm -f "$r/usr/sbin/ntpd"
 liteExtras "$d" "$r" 2> /dev/null
-[ ! -e "$r/sbin/mount_tmpfs" ] && check ok "program in /rescue not copied" || check fail "copied a rescue program"
+[ ! -e "$r/usr/sbin/ntpd" ] && check ok "program in /rescue not copied" || check fail "copied a rescue program"
 : > "$LOG"
 liteExtras "$d" "$r" 2> /dev/null
 expectEq "libraries copied once" "" "$(grep -c 'libc.so.7' "$LOG" | grep -v '^0$')"

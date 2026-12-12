@@ -17,6 +17,16 @@ need() {
 	done
 }
 
+# removeTree DIR...: rm -rf for a tree that held a base system: pkg sets the
+# schg flag on files such as /sbin/init and libc, which rm cannot remove.
+removeTree() {
+	for treeDir in "$@"; do
+		[ -e "$treeDir" ] || continue
+		chflags -R noschg "$treeDir" 2> /dev/null || true
+		rm -rf "$treeDir"
+	done
+}
+
 # sha256Of FILE: the SHA-256 of FILE, on FreeBSD (sha256), Linux (sha256sum) or macOS (shasum).
 sha256Of() {
 	if command -v sha256 > /dev/null 2>&1; then

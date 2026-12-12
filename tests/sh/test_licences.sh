@@ -95,7 +95,7 @@ case $out in
 	check ok "every stray file listed" ;;
 *) check fail "stray listing: $out" ;;
 esac
-rm -rf "$stage/root"
+rm -rf "${stage:?}/root"
 rm -f "$stage/efi/stray.bin" "$stage/efi/kernel8.img"
 (checkStaged "$stage") && check ok "missing root directories skipped" || check fail "checkStaged without root"
 finish

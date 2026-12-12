@@ -74,7 +74,9 @@ test:
 lint:
 	shellcheck -x $(SCRIPTS)
 
+# pkg sets schg on base files in work; rm cannot remove them until it is cleared.
 clean:
+	-chflags -R noschg work 2> /dev/null
 	rm -rf work out
 
 distclean: clean

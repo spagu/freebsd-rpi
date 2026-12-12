@@ -41,7 +41,7 @@ name=freebsd-rpi-lite-$1-$build
 [ -d "$dir/modules" ] || die "no modules for $1: run scripts/build-modules.sh $1"
 
 checkLicences
-rm -rf "${work:?}"
+removeTree "${work:?}"
 mkdir -p "$work" "$out"
 
 say "scratch root with the base packages"

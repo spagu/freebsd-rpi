@@ -96,4 +96,13 @@ stub "$BIN" pkg 'echo "$*" > "$WORK/pkg.args"'
 KEYS_DIR=$WORK/k pkgRootPrepare "$WORK/r" "$WORK/root"
 expectFile "pkgRootPrepare copies the keys" "$WORK/root/usr/share/keys/pkgbase-15/trusted"
 expectIn "pkgRootPrepare updates the base catalogue in the root" "$WORK/pkg.args" "-r $WORK/root update -r FreeBSD-base"
+
+# removeTree: flags cleared before rm; a missing tree is not an error.
+stub "$BIN" chflags 'echo "$*" >> "$WORK/chflags.args"'
+mkdir -p "$WORK/tree/sbin"
+echo init > "$WORK/tree/sbin/init"
+removeTree "$WORK/tree" "$WORK/no-such-tree"
+expectIn "removeTree clears schg" "$WORK/chflags.args" "-R noschg $WORK/tree"
+[ ! -e "$WORK/tree" ] && check ok "removeTree removes the tree" || check fail "removeTree left the tree"
+expectEq "removeTree skips a missing tree" 1 "$(wc -l < "$WORK/chflags.args" | tr -d ' ')"
 finish

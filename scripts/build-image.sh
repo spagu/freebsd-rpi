@@ -42,7 +42,7 @@ name=freebsd-rpi-$1-$build
 [ -d "$dir/modules" ] || die "no modules for $1: run scripts/build-modules.sh $1"
 
 checkLicences
-rm -rf "${work:?}"
+removeTree "${work:?}"
 mkdir -p "$work" "$out"
 
 say "root file system"

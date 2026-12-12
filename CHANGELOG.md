@@ -12,6 +12,7 @@ All notable changes. Format: [Keep a Changelog](https://keepachangelog.com/en/1.
 - `make vm-packages RELEASE=15.1` builds and signs the Pi packages in the VM; the key (`~/.config/freebsd-rpi/pkg-signing.key` or `PKG_SIGNING_KEY_FILE`) is copied into the VM for that step only.
 - `driverRepos` pins `freebsd-rpi-bt`, `-audio` and `-fan` to full commit ids and `freebsd-rpi-soc` to `v0.1.0` (with SHA-256); `freebsd-rpi-rp1` moves from `v0.1.0` to `v0.2.0`, the release its port pins. `build-modules.sh` shares `kernelSources` (`scripts/lib/kernsrc.sh`) with `build-packages.sh` and no longer writes `modules.map` and `versions`.
 - `packages.yml` of `spagu/freebsd-raspberry` is removed (separate commit there); the secret `PKG_SIGNING_KEY` there is no longer used.
+- Lite image: first build measured for 15.1, 71 MiB `.img` and 26 MiB `.img.xz` (README, docs/BUILD.md); above the 10 to 20 MB goal and not yet booted on a board.
 
 ### Removed
 
@@ -19,6 +20,9 @@ All notable changes. Format: [Keep a Changelog](https://keepachangelog.com/en/1.
 
 ### Fixed
 
+- Lite image: `litePackages` named `FreeBSD-loader`, which does not exist ("No packages available to install matching 'FreeBSD-loader'"); the loader is in `FreeBSD-bootloader`. All `litePackages` names are now checked against the 15.1 aarch64 `base_release_1` catalogue.
+- `make image` and `make image-lite` failed on the second run with "rm: ... Operation not permitted": pkg sets the `schg` flag on base files (`/sbin/init`, `libc.so.7`, `/usr/bin/su`, ...) in the work tree. `removeTree` clears the flag before removing; both build scripts use it.
+- Lite image: `liteExtraBins` listed `sbin/mount_tmpfs`, which FreeBSD does not have (`mount -t tmpfs` needs no helper), and lacked `usr/libexec/sshd-session` and `usr/libexec/sshd-auth`, without which sshd accepts no connection. `liteKernelModules` no longer names `ubt` (no such module) and `ng_h4` (ours, already in `/boot/modules`). File and module names are checked against the contents of the 15.1 packages.
 - `make vm-image` checks the free space of the host disk before the VM starts (`VM_MIN_FREE_GB`, default 15): a full disk on the Mac killed qemu halfway through the first build.
 - `tests/sh/test_pkgbuild.sh` commits with `commit.gpgsign=false`, so a global signing setting no longer asks for a GPG passphrase during `make test`.
 - `.img.xz`: `xz -9` on all cores could take more memory than the 8 GB build VM has (the first full build on the M2 died at that step, ssh lost); xz now gets `--memlimit-compress=50%` and uses fewer threads instead.

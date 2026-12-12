@@ -204,7 +204,7 @@ On a running card the same is done by hand: add the overlay line to `config.txt`
 
 ## Lite image
 
-`make image-lite RELEASE=15.1` (FreeBSD, root, after `fetch` and `modules`) or `make vm-image-lite RELEASE=15.1` (the whole pipeline in the VM, on the Apple M2 as `vm-image`) writes `out/freebsd-rpi-lite-15.1-1.img`, the download copy `.img.xz` and a SHA-256 file for each. The full image above is unchanged. Goal: a few tens of MB written, 10 to 20 MB as `.img.xz`, fast boot **[U]**: no size or boot time has been measured, nothing was built or booted yet. The first build prints what is needed (the list of sizes after "sizes", the largest kernel modules, the final sizes); copy those numbers here and turn the **[U]** into **[M]**.
+`make image-lite RELEASE=15.1` (FreeBSD, root, after `fetch` and `modules`) or `make vm-image-lite RELEASE=15.1` (the whole pipeline in the VM, on the Apple M2 as `vm-image`) writes `out/freebsd-rpi-lite-15.1-1.img`, the download copy `.img.xz` and a SHA-256 file for each. The full image above is unchanged. The first build (15.1, Apple M2 VM, 2026-12-12) gave a 71 MiB `.img` and a 26 MiB `.img.xz` **[M]**, above the goal of 10 to 20 MB as `.img.xz`. Fast boot is **[U]**: the image has not been booted on a board and no boot time has been measured. The build prints the parts (the list of sizes after "sizes", the largest kernel modules); copy those numbers here when the image is made smaller.
 
 ### Layout
 
@@ -215,7 +215,7 @@ Why a memory root and not a read-only UFS on the card: one partition, nothing to
 The memory root (`work/lite-15.1/root`, `scripts/lib/litestage.sh`):
 
 - `/rescue/rescue` from `FreeBSD-rescue`, one crunched binary (sh, init, ifconfig, dhclient, mount, kldload, ...), stripped; every command name is a symlink to it in `/rescue`, `/bin` and `/sbin`; `/sbin/init` is the rescue init.
-- Programs `/rescue` lacks (`liteExtraBins`: sshd, ssh-keygen, wpa_supplicant, ntpd, mount_tmpfs) stripped, with exactly the libraries `ldd` lists for them, plus `ld-elf.so.1`, `dhclient-script` and the account files (`liteExtraFiles`).
+- Programs `/rescue` lacks (`liteExtraBins`: sshd with its helpers sshd-session and sshd-auth, ssh-keygen, wpa_supplicant, ntpd) stripped, with exactly the libraries `ldd` lists for them, plus `ld-elf.so.1`, `dhclient-script` and the account files (`liteExtraFiles`).
 - Kernel modules GENERIC lacks (`liteKernelModules`: wlan, crypto, netgraph and the Bluetooth ones) in `/boot/kernel`, our modules in `/boot/modules` (stripped, `kldxref`), Wi-Fi firmware in `/boot/firmware` and `boards.sh`. Bluetooth firmware and `freebsd-rpi-update` are left out.
 - [files/lite/rc](../files/lite/rc) replaces `/etc/rc` and rc.d: tmpfs on `/var` and `/tmp`, FAT mounted read-only on `/boot/efi`, the board's modules (`modulesRun`, as `rpi_modules`), Wi-Fi, DHCP on every interface, sshd, ntpd. The console runs a root shell (`files/lite/ttys`); there is no getty or login.
 

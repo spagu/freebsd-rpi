@@ -102,6 +102,7 @@ expectEq "ports tarball SHA-256 file" "$(sha256Of "$site/freebsd-rpi-ports.tar.g
 expectIn "index lists the Pi package" "$site/index.html" "FreeBSD:15:aarch64/kmods_1/All/"
 expectIn "index lists the laptop package" "$site/index.html" "<li><code>FreeBSD:15:amd64/kmods_1/All/sst-panel-0.69.3.pkg</code></li>"
 expectIn "index GTM placeholder" "$site/index.html" "GTM-XXXXXXX"
+expectIn "GTM gated by consent (ssg build check)" "$site/index.html" "<script type=\"text/plain\" data-consent-category=\"analytics\">"
 expectIn "index description meta" "$site/index.html" 'name="description"'
 expectIn "index names the machines" "$site/index.html" "Dell XPS 13 9343"
 expectIn "index explains OVERLAYS" "$site/index.html" "OVERLAYS"

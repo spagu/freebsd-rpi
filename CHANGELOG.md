@@ -6,7 +6,7 @@ All notable changes. Format: [Keep a Changelog](https://keepachangelog.com/en/1.
 
 ### Fixed
 
-- `files/pages/index.html` (the `/m/ports/` page): no link to `ports/`; static hosting serves no directory listing, so the link was dead and failed the strict link check of the site build.
+- `files/pages/index.html` (the `/m/ports/` page): no link to `ports/`; static hosting serves no directory listing, so the link was dead and failed the strict link check of the site build. Its Google Tag Manager script is `text/plain` with `data-consent-category="analytics"` and the noscript iframe is gone: the site build refuses third-party elements not gated by consent.
 - `update-port.sh`, `check-ports.sh`: the `distinfo` name is the one `Mk/bsd.sites.mk` gives (`ghDistfile`, `portDistfile` in `lib/pkgports.sh`): `ACCOUNT-PROJECT-DISTVERSIONFULL-TAG_GH0.tar.gz` when `GH_TAGNAME` differs from `DISTVERSIONFULL` (every tag `vX.Y.Z` with `DISTVERSION` X.Y.Z, every commit id), else `ACCOUNT-PROJECT-TAG_GH0.tar.gz`. The ports of wifi, bt, audio, soc, rp1 and intel_rapl had the short name and failed `make package` on the 2026Q4 tree; their `ports` branches are fixed and `ports.conf` points at the new commits.
 - `build-packages.sh`: passes an existing `PACKAGES` directory; `bsd.port.mk` copies a package to `PKGREPOSITORY` only when `PACKAGES` exists, so no package reached `out/packages/`.
 - Ports of freebsd-rpi-bt and freebsd-rpi-audio: `MAKE_JOBS_UNSAFE`, their top Makefiles change directory twice in one recipe, which fails under `make -j` (proper fix in the backlog).

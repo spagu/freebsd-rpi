@@ -49,6 +49,6 @@ if gh release view "$tag" -R "$siteRepo" > /dev/null 2>&1; then
 	gh release upload "$tag" "$out/pkg-repo.tar.gz" -R "$siteRepo" --clobber
 else
 	gh release create "$tag" "$out/pkg-repo.tar.gz" -R "$siteRepo" \
-	    --title "Driver packages $tag" --notes "Static pkg repository tree and ports overlay, built from spagu/freebsd-rpi."
+	    --title "Driver packages $tag" --notes "Static pkg repository tree and ports overlay, built from spagu/freebsd-rpi-images."
 fi
 gh workflow run deploy.yml -R "$siteRepo" --ref main

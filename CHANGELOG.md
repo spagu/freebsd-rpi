@@ -6,6 +6,7 @@ All notable changes. Format: [Keep a Changelog](https://keepachangelog.com/en/1.
 
 ### Changed
 
+- The repository is now `spagu/freebsd-rpi-images` (was `spagu/freebsd-rpi`); GitHub redirects the old address. Links, the default `IMAGE_REPO` of `release-images.sh` and the `/m/ports/` page follow. Image, package and file names keep the `freebsd-rpi` prefix.
 - `/m/ports/` page (`files/pages/index.html`): shorter, plain text; links the public key and spagu/freebsd-ports, and shows the overlay commands for a clone of that repository.
 - The ports moved out of the driver repositories into one repository, [spagu/freebsd-ports](https://github.com/spagu/freebsd-ports) (`<category>/<port>/`). `scripts/ports.conf` names one commit of it (`portsRepo`, `portsCommit`, `portsSum`) and lists the ports as `origin driver-repository arch`; `assemble-ports.sh` fetches one archive instead of one per driver (`-s` prints the `portsSum` line), `update-port.sh` works in a checkout of the ports repository and takes `-p category/port`. The assembled overlay is byte for byte the one published on 2026-12-12. The `ports/` directories and `ports` branches of the driver repositories are no longer read.
 

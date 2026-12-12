@@ -31,7 +31,7 @@ TAGARG=v15.1-1
 : > "$GHLOG"
 ri env RELEASE_NOTES="not booted yet" > "$WORK/log" 2>&1 && check ok "release-images runs" || check fail "release-images"
 expectIn "new release: pre-release with both images and sums" "$GHLOG" \
-    "gh release create v15.1-1 $full $full.sha256 $lite $lite.sha256 -R spagu/freebsd-rpi --prerelease --title FreeBSD images v15.1-1"
+    "gh release create v15.1-1 $full $full.sha256 $lite $lite.sha256 -R spagu/freebsd-rpi-images --prerelease --title FreeBSD images v15.1-1"
 expectIn "notes start with RELEASE_NOTES" "$GHLOG" "--notes not booted yet"
 expectIn "notes list the SHA-256" "$GHLOG" "\`freebsd-rpi-lite-15.1-1.img.xz\` SHA-256 \`$(sha256Of "$lite")\`"
 grep -q 'freebsd-rpi-15.1-1.img ' "$GHLOG" && check fail "raw image attached" || check ok "raw .img not attached"

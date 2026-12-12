@@ -33,7 +33,7 @@ a{color:#1a0dab}
 <li>Dell XPS 13 9343 (<code>FreeBSD:15:amd64</code>): <code>acpi_intel_sst-kmod</code>, <code>sst-panel</code>, <code>intel_rapl-kmod</code>.</li>
 </ul>
 <h2>Install with pkg</h2>
-<p>Save the <a href="https://raw.githubusercontent.com/spagu/freebsd-rpi/main/files/keys/freebsd-rpi.pub">public key</a> as <code>/usr/local/etc/pkg/keys/freebsd-rpi.pub</code> and create <code>/usr/local/etc/pkg/repos/freebsd-rpi.conf</code>:</p>
+<p>Save the <a href="https://raw.githubusercontent.com/spagu/freebsd-rpi-images/main/files/keys/freebsd-rpi.pub">public key</a> as <code>/usr/local/etc/pkg/keys/freebsd-rpi.pub</code> and create <code>/usr/local/etc/pkg/repos/freebsd-rpi.conf</code>:</p>
 <pre><code>freebsd-rpi: {
   url: "https://freebsd.tradik.com/m/ports/${ABI}/kmods_1",
   signature_type: "pubkey",
@@ -51,6 +51,6 @@ make -C /usr/local/ports-overlay/net/freebsd-rpi-wifi-kmod install clean</code><
 <ul>
 @PACKAGES@
 </ul>
-<p>Build scripts: <a href="https://github.com/spagu/freebsd-rpi">spagu/freebsd-rpi</a>.</p>
+<p>Build scripts: <a href="https://github.com/spagu/freebsd-rpi-images">spagu/freebsd-rpi-images</a>.</p>
 </body>
 </html>

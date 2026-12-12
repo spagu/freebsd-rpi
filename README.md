@@ -1,4 +1,4 @@
-<h1 align="center">freebsd-rpi</h1>
+<h1 align="center">freebsd-rpi-images</h1>
 
 <p align="center">One small FreeBSD arm64 image for the Raspberry Pi 3 B, Pi 4, Pi 400, Zero 2 W and Pi 5, with the drivers from the freebsd-rpi-* repositories on it. The Pi 2 Model B v1.2 is detected too, as experimental. <b>Pre-release: the images build and boot in qemu; none has been booted on a board yet.</b></p>
 
@@ -141,7 +141,7 @@ The image and `freebsd-rpi-update` carry only the Pi packages. Bumping a driver:
 
 ## Releases
 
-The images are on the [releases page](https://github.com/spagu/freebsd-rpi/releases) of this repository: `freebsd-rpi-<release>-<n>.img.xz` (full), `freebsd-rpi-lite-...` and `freebsd-rpi-micro-...`, each with its SHA-256. The first one, `v15.1-1`, is a pre-release: the images boot in qemu, not yet on a board. `make release-images TAG=...` attaches the files of `out/`.
+The images are on the [releases page](https://github.com/spagu/freebsd-rpi-images/releases) of this repository: `freebsd-rpi-<release>-<n>.img.xz` (full), `freebsd-rpi-lite-...` and `freebsd-rpi-micro-...`, each with its SHA-256. The first one, `v15.1-1`, is a pre-release: the images boot in qemu, not yet on a board. `make release-images TAG=...` attaches the files of `out/`.
 
 ## Related
 

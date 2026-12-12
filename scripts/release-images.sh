@@ -12,7 +12,7 @@
 #   scripts/release-images.sh v15.1-1
 #   scripts/release-images.sh -n v15.1-1    only check and list the files
 #
-# Environment: OUT (./out), IMAGE_REPO (spagu/freebsd-rpi), PRERELEASE (1),
+# Environment: OUT (./out), IMAGE_REPO (spagu/freebsd-rpi-images), PRERELEASE (1),
 # RELEASE_NOTES (text put before the file list).  Needs gh (logged in); runs
 # on any host.
 set -eu
@@ -25,7 +25,7 @@ if [ "${1:-}" = -n ]; then dry=1; shift; fi
 case $1 in v?*) ;; *) die "tag must be v*: $1" ;; esac
 tag=$1
 out=${OUT:-./out}
-imageRepo=${IMAGE_REPO:-spagu/freebsd-rpi}
+imageRepo=${IMAGE_REPO:-spagu/freebsd-rpi-images}
 [ "$dry" = 1 ] || need gh
 ls "$out"/freebsd-rpi-*.img.xz > /dev/null 2>&1 || die "no $out/freebsd-rpi-*.img.xz: run make vm-image or make vm-image-lite"
 

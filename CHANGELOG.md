@@ -4,6 +4,10 @@ All notable changes. Format: [Keep a Changelog](https://keepachangelog.com/en/1.
 
 ## [Unreleased]
 
+### Changed
+
+- The ports moved out of the driver repositories into one repository, [spagu/freebsd-ports](https://github.com/spagu/freebsd-ports) (`<category>/<port>/`). `scripts/ports.conf` names one commit of it (`portsRepo`, `portsCommit`, `portsSum`) and lists the ports as `origin driver-repository arch`; `assemble-ports.sh` fetches one archive instead of one per driver (`-s` prints the `portsSum` line), `update-port.sh` works in a checkout of the ports repository and takes `-p category/port`. The assembled overlay is byte for byte the one published on 2026-12-12. The `ports/` directories and `ports` branches of the driver repositories are no longer read.
+
 ### Fixed
 
 - `make vm-image*` copied the images of every earlier build out of the VM again (a superseded image came back into `out/` and went to the release with `make release-images`); `guest.sh` now removes the old images in the VM before it builds.

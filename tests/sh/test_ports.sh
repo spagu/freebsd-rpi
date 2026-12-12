@@ -3,7 +3,7 @@
 #
 # Copyright (c) 2026 The freebsd-rpi authors
 #
-# The ports reference list, assemble-ports.sh, check-ports.sh and
+# The list of ports, assemble-ports.sh, check-ports.sh and
 # update-port.sh with stub fetch: no network.
 
 # shellcheck disable=SC2015,SC2016
@@ -12,7 +12,7 @@ NAME=ports
 mktmp
 S=$REPO/scripts
 
-# The real list: commits are full ids, arches known, every driver repository
+# The real list: the overlay commit is a full id, arches known, every driver repository
 # has a port or is named in portsPending, GitHub names match driverRepos.
 # shellcheck source=../../scripts/components.conf
 . "$S/components.conf"
@@ -22,12 +22,14 @@ S=$REPO/scripts
 . "$S/lib/common.sh"
 # shellcheck source=../../scripts/lib/pkgports.sh
 . "$S/lib/pkgports.sh"
-expectEq "all commits are 40 hex" 0 "$(portRows "" | awk '$2 !~ /^[0-9a-f]{40}$/' | wc -l | tr -d ' ')"
-expectEq "arches are aarch64 or amd64" 0 "$(portRows "" | awk '$5 != "aarch64" && $5 != "amd64"' | wc -l | tr -d ' ')"
+expectEq "the overlay commit is 40 hex" 1 "$(echo "$portsCommit" | grep -Ec '^[0-9a-f]{40}$')"
+expectEq "the overlay sum is 64 hex" 1 "$(echo "$portsSum" | grep -Ec '^[0-9a-f]{64}$')"
+expectEq "origins are category/port" 0 "$(portRows "" | awk '$1 !~ /^[a-z]+\/[A-Za-z0-9_-]+$/' | wc -l | tr -d ' ')"
+expectEq "arches are aarch64 or amd64" 0 "$(portRows "" | awk '$3 != "aarch64" && $3 != "amd64"' | wc -l | tr -d ' ')"
 echo "$driverRepos" | while read -r r _; do
 	[ -n "$r" ] || continue
 	case " $portsPending " in *" $r "*) continue ;; esac
-	[ -n "$(portRows aarch64 | awk -v r="$r" '$1 == r')" ] || echo "no port: $r"
+	[ -n "$(portRows aarch64 | awk -v r="$r" '$2 == r')" ] || echo "no port: $r"
 done > "$WORK/missing"
 expectEq "every driver repository has a port or is pending" 0 "$(wc -l < "$WORK/missing" | tr -d ' ')"
 expectEq "laptop ports are amd64" 3 "$(portRows amd64 | wc -l | tr -d ' ')"
@@ -43,8 +45,10 @@ run "$WORK/s/assemble-ports.sh" "$WORK/ov"
 expectEq "assemble runs" 0 "$status"
 expectFile "port placed under its category" "$WORK/ov/net/a-kmod/Makefile"
 expectFile "second port, other category" "$WORK/ov/audio/b-kmod/distinfo"
+[ -e "$WORK/ov/README.md" ] && check fail "files outside the ports copied" || check ok "only the listed ports are copied"
+expectEq "one archive fetched for all ports" 1 "$(find "$WORK/cache/ports-src" -name '*.tar.gz' | wc -l | tr -d ' ')"
 run "$WORK/s/assemble-ports.sh" -s
-expectEq "sums mode prints the sha256 of the archive" "repoA $c1 ports/a-kmod net aarch64 $sumA" "$(echo "$out" | grep '^repoA')"
+expectEq "sums mode prints the portsSum line" "portsSum=$sumA" "$(echo "$out" | grep '^portsSum')"
 writeConf "0000000000000000000000000000000000000000000000000000000000000000"
 rm -rf "$WORK/cache"
 run "$WORK/s/assemble-ports.sh" "$WORK/ov2"
@@ -55,11 +59,11 @@ run "$WORK/s/assemble-ports.sh" "$WORK/ov3"
 case $out in *"unpinned"*) check ok "unpinned entry warns" ;; *) check fail "no warning: $out" ;; esac
 PATH=$WORK/bin:$PATH CACHE=$WORK/cache RELEASE_BUILD=1 sh "$WORK/s/assemble-ports.sh" "$WORK/ov4" > /dev/null 2>&1 && check fail "RELEASE_BUILD with -" || check ok "RELEASE_BUILD stops on an unpinned entry"
 writeConf "$sumA"
-sed -i.bak 's|ports/a-kmod|ports/nope|' "$WORK/s/ports.conf"
+sed -i.bak 's|net/a-kmod|net/nope|' "$WORK/s/ports.conf"
 rm -rf "$WORK/cache"
 run "$WORK/s/assemble-ports.sh" "$WORK/ov5"
 expectEq "missing port directory stops" 1 "$status"
-case $out in *"no port at ports/nope"*) check ok "missing port message" ;; *) check fail "message: $out" ;; esac
+case $out in *"no port net/nope"*) check ok "missing port message" ;; *) check fail "message: $out" ;; esac
 run "$WORK/s/assemble-ports.sh"
 expectEq "no argument" 1 "$status"
 
@@ -85,48 +89,46 @@ case $out in *"repoB"*) check fail "pending repository checked: $out" ;; *) chec
 run "$WORK/s/check-ports.sh"
 expectEq "check-ports needs the overlay" 1 "$status"
 
-# update-port.sh in a fake driver repository.
-mkdir -p "$WORK/drv/ports/p1" "$WORK/drv2/ports/p1" "$WORK/drv2/ports/p2"
-printf 'PORTNAME=\tp1\nDISTVERSIONPREFIX=\tv\nDISTVERSION=\t1.0.0\nUSE_GITHUB=\tyes\nGH_ACCOUNT=\tspagu\nGH_PROJECT=\tdrv\nGH_TAGNAME=\tv1.0.0\n' > "$WORK/drv/ports/p1/Makefile"
-cp "$WORK/drv/ports/p1/Makefile" "$WORK/drv2/ports/p1/"
-cp "$WORK/drv/ports/p1/Makefile" "$WORK/drv2/ports/p2/"
+# update-port.sh in a fake checkout of the ports repository.
+mkdir -p "$WORK/drv/net/p1"
+printf 'PORTNAME=\tp1\nDISTVERSIONPREFIX=\tv\nDISTVERSION=\t1.0.0\nUSE_GITHUB=\tyes\nGH_ACCOUNT=\tspagu\nGH_PROJECT=\tdrv\nGH_TAGNAME=\tv1.0.0\n' > "$WORK/drv/net/p1/Makefile"
 mkdir -p "$WORK/src/drv-v1.1.0"
 echo content > "$WORK/src/drv-v1.1.0/f"
 tar -czf "$WORK/serve/v1.1.0" -C "$WORK/src" drv-v1.1.0
 cp "$WORK/serve/v1.1.0" "$WORK/serve/$c1"
 stub "$WORK/bin" fetch 'u=${4##*/tar.gz/}; cp "$WORK/serve/${u%%\?*}" "$3"'
-run "$S/update-port.sh" -C "$WORK/drv" v1.1.0
+run "$S/update-port.sh" -C "$WORK/drv" -p net/p1 v1.1.0
 expectEq "update-port runs" 0 "$status"
-mk=$WORK/drv/ports/p1/Makefile
+mk=$WORK/drv/net/p1/Makefile
 expectIn "version rewritten" "$mk" "DISTVERSION=	1.1.0"
 expectIn "tag rewritten" "$mk" "GH_TAGNAME=	v1.1.0"
 grep -q DISTVERSIONPREFIX "$mk" && check fail "DISTVERSIONPREFIX kept" || check ok "DISTVERSIONPREFIX dropped"
 want=$(sha256Of "$WORK/serve/v1.1.0")
-expectIn "distinfo sha256 (name with version and tag, as bsd.sites.mk)" "$WORK/drv/ports/p1/distinfo" "SHA256 (spagu-drv-1.1.0-v1.1.0_GH0.tar.gz) = $want"
-expectIn "distinfo size" "$WORK/drv/ports/p1/distinfo" "SIZE (spagu-drv-1.1.0-v1.1.0_GH0.tar.gz) = $(wc -c < "$WORK/serve/v1.1.0" | tr -d ' ')"
-case $out in *"ports.conf:"*"ports/p1"*) check ok "prints the ports.conf line" ;; *) check fail "no line: $out" ;; esac
+expectIn "distinfo sha256 (name with version and tag, as bsd.sites.mk)" "$WORK/drv/net/p1/distinfo" "SHA256 (spagu-drv-1.1.0-v1.1.0_GH0.tar.gz) = $want"
+expectIn "distinfo size" "$WORK/drv/net/p1/distinfo" "SIZE (spagu-drv-1.1.0-v1.1.0_GH0.tar.gz) = $(wc -c < "$WORK/serve/v1.1.0" | tr -d ' ')"
+case $out in *"ports.conf:"*"portsCommit="*) check ok "says what to change in ports.conf" ;; *) check fail "no line: $out" ;; esac
 case $out in *"components.conf: drv v1.1.0 $want"*) check ok "prints the components.conf sum" ;; *) check fail "no sum: $out" ;; esac
-run "$S/update-port.sh" -C "$WORK/drv" $c1 0.2.0
+run "$S/update-port.sh" -C "$WORK/drv" -p net/p1 $c1 0.2.0
 expectIn "commit with an explicit version" "$mk" "DISTVERSION=	0.2.0"
 expectIn "commit as tag name" "$mk" "GH_TAGNAME=	$c1"
-run "$S/update-port.sh" -C "$WORK/drv" $c1
+run "$S/update-port.sh" -C "$WORK/drv" -p net/p1 $c1
 expectIn "commit with the date version" "$mk" "DISTVERSION=	0.0.$(date -u +%Y%m%d)"
-run "$S/update-port.sh" -C "$WORK/drv" main
+run "$S/update-port.sh" -C "$WORK/drv" -p net/p1 main
 expectEq "a branch name is refused" 1 "$status"
-run "$S/update-port.sh" -C "$WORK/drv2" v1.1.0
-expectEq "several ports need -p" 1 "$status"
-run "$S/update-port.sh" -C "$WORK/drv2" -p p2 v1.1.0
-expectEq "-p names the port" 0 "$status"
-run "$S/update-port.sh" -C "$WORK/drv2" -p nope v1.1.0
+run "$S/update-port.sh" -C "$WORK/drv" v1.1.0
+expectEq "the port must be named" 1 "$status"
+run "$S/update-port.sh" -C "$WORK/drv" -p p1 v1.1.0
+expectEq "a port without its category is refused" 1 "$status"
+run "$S/update-port.sh" -C "$WORK/drv" -p net/nope v1.1.0
 expectEq "unknown port" 1 "$status"
-run "$S/update-port.sh" -C "$WORK/drv" v9.9.9
+run "$S/update-port.sh" -C "$WORK/drv" -p net/p1 v9.9.9
 expectEq "failed download stops" 1 "$status"
 run "$S/update-port.sh"
 expectEq "no argument" 1 "$status"
 run "$S/update-port.sh" -z v1
 expectEq "bad option" 1 "$status"
-printf 'PORTNAME=\tp\n' > "$WORK/drv/ports/p1/Makefile"
-run "$S/update-port.sh" -C "$WORK/drv" v1.1.0
+printf 'PORTNAME=\tp\n' > "$WORK/drv/net/p1/Makefile"
+run "$S/update-port.sh" -C "$WORK/drv" -p net/p1 v1.1.0
 expectEq "a Makefile without GH_PROJECT" 1 "$status"
 
 # ghDistfile and portDistfile: the names of Mk/bsd.sites.mk.

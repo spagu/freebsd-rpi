@@ -17,7 +17,7 @@
 #   make vm-packages RELEASE=15.1 packages and repo for the Pi in the FreeBSD VM (key: ~/.config/freebsd-rpi/pkg-signing.key)
 #   make publish TAG=pkg-20261211 merge the archives, upload to the site release, start its deploy (by hand)
 #   make release-images TAG=v15.1-1 attach out/freebsd-rpi-*.img.xz and SHA-256 files to the GitHub release (pre-release; by hand)
-#   make ports DEST=dir         assemble the ports overlay from scripts/ports.conf
+#   make ports DEST=dir         assemble the ports overlay (spagu/freebsd-ports at the commit of scripts/ports.conf)
 #   make licences                licence texts and entries (STAGE=work/15.1: also staged files)
 #   make lint                    shellcheck of every script
 

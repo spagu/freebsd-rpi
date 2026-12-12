@@ -3,13 +3,13 @@
 #
 # Copyright (c) 2026 The freebsd-rpi authors
 #
-# Assemble the ports overlay: fetch the port directory of every entry of
-# scripts/ports.conf (archive of the listed commit, checked by its SHA-256)
-# and place it at DEST/<category>/<port>/.
+# Assemble the ports overlay: fetch the commit of the ports repository that
+# scripts/ports.conf names (one archive, checked by its SHA-256) and copy
+# every listed port to DEST/<category>/<port>/.
 #
 #   scripts/assemble-ports.sh DEST      the overlay tree
-#   scripts/assemble-ports.sh -s        print the list with the SHA-256 of
-#                                       each archive (to fill in ports.conf)
+#   scripts/assemble-ports.sh -s        print the portsSum line for ports.conf
+#                                       (the SHA-256 of the archive)
 #
 # Environment: CACHE (./cache); RELEASE_BUILD=1 stops on a "-" sum.
 set -eu
@@ -24,21 +24,14 @@ here=$(cd "$(dirname "$0")" && pwd)
 [ $# -ge 1 ] || die "usage: $0 DEST | -s"
 src=${CACHE:-./cache}/ports-src
 
-# printSums: the list with the real SHA-256 of every archive.
-printSums() {
-	portRows "" | while read -r psRepo psCommit psPath psCat psArch _; do
-		portSource "$psRepo" "$psCommit" - "$src" > /dev/null
-		echo "$psRepo $psCommit $psPath $psCat $psArch $(sha256Of "$src/$psRepo-$psCommit.tar.gz")"
-	done
-}
-
 if [ "$1" = -s ]; then
-	printSums
+	portSource "$portsRepo" "$portsCommit" - "$src" > /dev/null
+	echo "portsSum=$(sha256Of "$src/$portsRepo-$portsCommit.tar.gz")"
 	exit 0
 fi
 mkdir -p "$1"
-portRows "" | while read -r arRepo arCommit arPath arCat _ arSum; do
-	say "port $arCat/$(basename "$arPath") from $arRepo $arCommit"
-	arTree=$(portSource "$arRepo" "$arCommit" "$arSum" "$src")
-	portPlace "$arTree" "$arPath" "$arCat" "$1"
+say "ports from $portsRepo $portsCommit"
+tree=$(portSource "$portsRepo" "$portsCommit" "$portsSum" "$src")
+portRows "" | while read -r arOrigin _; do
+	portPlace "$tree" "$arOrigin" "$1"
 done

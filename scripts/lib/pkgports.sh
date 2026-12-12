@@ -3,18 +3,19 @@
 #
 # Copyright (c) 2026 The freebsd-rpi authors
 #
-# The ports reference list (ports.conf) and the overlay.  Sourced, never run.
+# The list of ports (ports.conf) and the overlay.  Sourced, never run.
 # Uses ports, driverOwner (ports.conf, components.conf).
 
 # Sourced: its variables are set or used by the caller.
 # shellcheck disable=SC2034,SC2154
 
-# portRows ARCH: the entries of the list, one per line, of ARCH ("" = all).
+# portRows ARCH: the ports of the list, "origin repository arch" one per line,
+# of ARCH ("" = all).
 portRows() {
-	echo "$ports" | while read -r prRepo prCommit prPath prCat prArch prSum; do
-		[ -n "$prRepo" ] || continue
+	echo "$ports" | while read -r prOrigin prRepo prArch; do
+		[ -n "$prOrigin" ] || continue
 		[ -z "${1:-}" ] || [ "$prArch" = "$1" ] || continue
-		echo "$prRepo $prCommit $prPath $prCat $prArch $prSum"
+		echo "$prOrigin $prRepo $prArch"
 	done
 }
 
@@ -33,14 +34,13 @@ portSource() {
 	echo "$psDir"
 }
 
-# portPlace SRCTREE PATH CATEGORY DEST: copy the port directory PATH of
-# SRCTREE to DEST/CATEGORY/<name of PATH>; stops when it is missing.
+# portPlace SRCTREE ORIGIN DEST: copy the port ORIGIN (<category>/<port>) of
+# SRCTREE to DEST/ORIGIN; stops when it is missing.
 portPlace() {
-	[ -f "$1/$2/Makefile" ] || die "no port at $2 in the archive of $1"
-	ppDest=$4/$3/$(basename "$2")
-	rm -rf "$ppDest"
-	mkdir -p "$4/$3"
-	cp -R "$1/$2" "$ppDest"
+	[ -f "$1/$2/Makefile" ] || die "no port $2 in the overlay $1"
+	rm -rf "${3:?}/$2"
+	mkdir -p "$3/${2%/*}"
+	cp -R "$1/$2" "$3/$2"
 }
 
 # ghDistfile ACCOUNT PROJECT DISTVERSIONFULL TAG: the distfile name USE_GITHUB

@@ -130,14 +130,14 @@ The image trusts one signed pkg repository (`/usr/local/etc/pkg/repos/freebsd-rp
 
 ## Ports overlay
 
-The driver packages are built from FreeBSD ports. Each driver repository holds its own port in `ports/<port>/`; this repository keeps the reference list [scripts/ports.conf](scripts/ports.conf) and assembles the overlay (`<category>/<port>/`) with `scripts/assemble-ports.sh`. The overlay is published at https://freebsd.tradik.com/m/ports/ (`ports/` and `freebsd-rpi-ports.tar.gz` with its SHA-256) next to the pkg repository, so anyone can build the packages: unpack, `OVERLAYS=<dir>` in `make.conf` (poudriere: `-O`), `make -C <dir>/net/freebsd-rpi-wifi-kmod install`.
+The driver packages are built from FreeBSD ports. The ports live in one repository, [spagu/freebsd-ports](https://github.com/spagu/freebsd-ports) (`<category>/<port>/`); each port fetches the source of its driver from the driver's own repository. This repository names the commit of the ports repository to build from in [scripts/ports.conf](scripts/ports.conf), and `scripts/assemble-ports.sh` fetches it. To build the packages yourself, clone the ports repository, set `OVERLAYS=<dir>` in `make.conf` (poudriere: `-O`) and run `make -C <dir>/net/freebsd-rpi-wifi-kmod install`. The ports as they were built are also published at https://freebsd.tradik.com/m/ports/ (`freebsd-rpi-ports.tar.gz` with its SHA-256), next to the pkg repository.
 
 | Machine | ABI | Ports |
 |---|---|---|
 | Raspberry Pi boards | `FreeBSD:15:aarch64` | `freebsd-rpi-wifi-kmod`, `freebsd-rpi-bt-kmod`, `freebsd-rpi-audio-kmod`, `freebsd-rpi-soc-kmod`, `freebsd-rpi-rp1-kmod` (fan: no port yet) |
 | Dell XPS 13 9343 laptop | `FreeBSD:15:amd64` | `acpi_intel_sst-kmod`, `sst-panel`, `intel_rapl-kmod` |
 
-The image and `freebsd-rpi-update` carry only the Pi packages. Bumping a driver: tag it, `scripts/update-port.sh vX.Y.Z` in its repository, commit, point `ports.conf` at the commit. Details: [docs/BUILD.md](docs/BUILD.md#package-repository-and-driver-updates).
+The image and `freebsd-rpi-update` carry only the Pi packages. Bumping a driver: tag it, run `scripts/update-port.sh -C <freebsd-ports checkout> -p <category>/<port> vX.Y.Z`, commit and push there, point `portsCommit` of `ports.conf` at that commit. Details: [docs/BUILD.md](docs/BUILD.md#package-repository-and-driver-updates).
 
 ## Releases
 

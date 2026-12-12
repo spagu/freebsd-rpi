@@ -53,12 +53,11 @@ sh "$here/check-ports.sh" "$overlay" || die "the overlay does not match componen
 # The overlay's ports are found by origin through OVERLAYS (dependencies too).
 OVERLAYS=$overlay
 export OVERLAYS
-portRows "$PKG_ARCH" | while read -r bpRepo _ bpPath bpCat _; do
-	bpDir=$overlay/$bpCat/$(basename "$bpPath")
-	say "package $bpCat/$(basename "$bpPath") ($bpRepo)"
-	make -C "$bpDir" PORTSDIR="$portsTree" SRC_BASE="$ksBase" BATCH=yes \
+portRows "$PKG_ARCH" | while read -r bpOrigin bpRepo _; do
+	say "package $bpOrigin ($bpRepo)"
+	make -C "$overlay/$bpOrigin" PORTSDIR="$portsTree" SRC_BASE="$ksBase" BATCH=yes \
 	    DISTDIR="$dir/distfiles" WRKDIRPREFIX="$work/wrk" PACKAGES="$work/packages" PKGREPOSITORY="$out" package ||
-	    die "building $bpCat/$(basename "$bpPath") failed"
+	    die "building $bpOrigin failed"
 done
 ls "$out"/*.pkg > /dev/null 2>&1 || die "no package built for $PKG_ARCH"
 # The overlay as built, for publish-repo.sh (the published ports tree).

@@ -43,9 +43,9 @@ checkPort() {
 echo "$driverRepos" | while read -r crRepo crRef _; do
 	[ -n "$crRepo" ] || continue
 	case " $portsPending " in *" $crRepo "*) continue ;; esac
-	crRow=$(portRows "" | awk -v r="$crRepo" '$1 == r { print $4 "/" $3; exit }')
-	crDir=$overlay/${crRow%%/*}/$(basename "$crRow")
-	if [ -z "$crRow" ] || [ ! -f "$crDir/Makefile" ]; then
+	crOrigin=$(portRows "" | awk -v r="$crRepo" '$2 == r { print $1; exit }')
+	crDir=$overlay/$crOrigin
+	if [ -z "$crOrigin" ] || [ ! -f "$crDir/Makefile" ]; then
 		problem "$crRepo: no port in the overlay"
 		continue
 	fi

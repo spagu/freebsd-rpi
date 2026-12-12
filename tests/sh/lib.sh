@@ -56,8 +56,9 @@ stub() {
 }
 
 # portsFixture: a copy of the scripts in $WORK/s with a small components.conf
-# and ports.conf (writeConf SUMA rewrites them), and two source archives of
-# ports in $WORK/serve named by commit (c1, c2; their sums sumA, sumB).
+# and ports.conf (writeConf SUM rewrites them), and the archive of a ports
+# repository in $WORK/serve named by its commit c1 (sum sumA) that holds
+# net/a-kmod (driver repoA at a tag) and audio/b-kmod (repoB at commit c2).
 # Needs a "fetch" stub of the test.
 portsFixture() {
 	mkdir -p "$WORK/s/lib" "$WORK/serve" "$WORK/bin"
@@ -65,25 +66,25 @@ portsFixture() {
 	cp "$REPO"/scripts/lib/*.sh "$WORK/s/lib/"
 	c1=1111111111111111111111111111111111111111
 	c2=2222222222222222222222222222222222222222
-	# mkArchive REPO COMMIT PORT TAG: a source archive holding ports/PORT.
-	mkArchive() {
-		d=$WORK/src/$1-$2/ports/$3
+	# mkPort ORIGIN REPO TAG: the port ORIGIN of driver REPO in the tree.
+	mkPort() {
+		d=$WORK/src/overlay-$c1/$1
 		mkdir -p "$d"
-		printf 'PORTNAME=\t%s\nDISTVERSION=\t1.0.0\nGH_PROJECT=\t%s\nGH_TAGNAME=\t%s\n' "$3" "$1" "$4" > "$d/Makefile"
-		printf 'SHA256 (spagu-%s-1.0.0-%s_GH0.tar.gz) = x\nSIZE (spagu-%s-1.0.0-%s_GH0.tar.gz) = 1\n' "$1" "$4" "$1" "$4" > "$d/distinfo"
-		printf '/%%%%KMODDIR%%%%/%s.ko\n' "$1" > "$d/pkg-plist"
-		tar -czf "$WORK/serve/$2" -C "$WORK/src" "$1-$2"
+		printf 'PORTNAME=\t%s\nDISTVERSION=\t1.0.0\nGH_PROJECT=\t%s\nGH_TAGNAME=\t%s\n' "${1#*/}" "$2" "$3" > "$d/Makefile"
+		printf 'SHA256 (spagu-%s-1.0.0-%s_GH0.tar.gz) = x\nSIZE (spagu-%s-1.0.0-%s_GH0.tar.gz) = 1\n' "$2" "$3" "$2" "$3" > "$d/distinfo"
+		printf '/%%%%KMODDIR%%%%/%s.ko\n' "$2" > "$d/pkg-plist"
 	}
-	mkArchive repoA $c1 a-kmod v1.0.0
-	mkArchive repoB $c2 b-kmod $c2
+	mkPort net/a-kmod repoA v1.0.0
+	mkPort audio/b-kmod repoB $c2
+	echo readme > "$WORK/src/overlay-$c1/README.md"
+	tar -czf "$WORK/serve/$c1" -C "$WORK/src" "overlay-$c1"
 	sumA=$(sha256Of "$WORK/serve/$c1")
-	sumB=$(sha256Of "$WORK/serve/$c2")
-	# writeConf SUMA: components.conf and ports.conf of the fixture.
+	# writeConf SUM: components.conf and ports.conf of the fixture.
 	writeConf() {
-		printf 'driverOwner=spagu\ndriverRepos="\nrepoA v1.0.0 %s module\nrepoB %s %s module\n"\ndriverSkip="skipme"\n' \
-		    "$sumA" "$c2" "$sumB" > "$WORK/s/components.conf"
-		printf 'ports="\nrepoA %s ports/a-kmod net aarch64 %s\nrepoB %s ports/b-kmod audio amd64 %s\n"\nportsPending=""\n' \
-		    "$c1" "$1" "$c2" "$sumB" > "$WORK/s/ports.conf"
+		printf 'driverOwner=spagu\ndriverRepos="\nrepoA v1.0.0 - module\nrepoB %s - module\n"\ndriverSkip="skipme"\n' \
+		    "$c2" > "$WORK/s/components.conf"
+		printf 'portsRepo=overlay\nportsCommit=%s\nportsSum=%s\nports="\nnet/a-kmod repoA aarch64\naudio/b-kmod repoB amd64\n"\nportsPending=""\n' \
+		    "$c1" "$1" > "$WORK/s/ports.conf"
 		printf 'portsGitUrl=https://example.invalid/ports.git\nportsBranch=2099Q1\n' >> "$WORK/s/ports.conf"
 	}
 	writeConf "$sumA"

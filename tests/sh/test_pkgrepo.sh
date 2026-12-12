@@ -43,10 +43,12 @@ expectEq "15.2 uses kmods_2" "https://freebsd.tradik.com/m/ports/\${ABI}/kmods_2
 releaseSet 15.1
 
 # Update tool staging.
-cp "$REPO/files/freebsd-rpi-update" "$REPO/files/freebsd-rpi-update.8" "$repo/files/"
+cp "$REPO/files/freebsd-rpi-update" "$REPO/files/freebsd-rpi-update.8" "$REPO/files/freebsd-rpi-check" "$REPO/files/freebsd-rpi-check.8" "$repo/files/"
 stageUpdateTool "$WORK/root"
 [ -x "$WORK/root/usr/local/sbin/freebsd-rpi-update" ] && check ok "tool executable" || check fail "tool"
 expectFile "man page" "$WORK/root/usr/local/share/man/man8/freebsd-rpi-update.8"
+expectFile "board check" "$WORK/root/usr/local/sbin/freebsd-rpi-check"
+expectFile "man page of the board check" "$WORK/root/usr/local/share/man/man8/freebsd-rpi-check.8"
 
 # make-signing-key.sh: throwaway key, modes, refusal to overwrite.
 sh "$REPO/scripts/make-signing-key.sh" -k "$WORK/k/priv.key" -p "$WORK/k/pub.pub" > /dev/null && check ok "key created" || check fail "key create"

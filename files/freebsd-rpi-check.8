@@ -1,0 +1,47 @@
+.\" SPDX-License-Identifier: BSD-2-Clause
+.\" Copyright (c) 2026 The freebsd-rpi authors
+.Dd December 12, 2026
+.Dt FREEBSD-RPI-CHECK 8
+.Os
+.Sh NAME
+.Nm freebsd-rpi-check
+.Nd show what works on this Raspberry Pi
+.Sh SYNOPSIS
+.Nm
+.Sh DESCRIPTION
+The
+.Nm
+utility prints one line for each function of the board: Wi-Fi, Bluetooth,
+sound, temperature, network, pins, SD card and the rest.
+It only reads: no module is loaded and no setting is changed.
+The network lines send three packets to the default router.
+.Pp
+The first column is one of:
+.Bl -tag -width indent
+.It ok
+The function answered.
+.It look
+The driver is there, but a program cannot tell whether the function works:
+listen, look at the screen, or connect something to the pins.
+.It none
+No driver or no such device.
+Not every board has every function.
+.It FAIL
+The function is there and does not work, or it is missing and every board
+has it.
+.El
+.Sh ENVIRONMENT
+.Bl -tag -width ".Ev RPI_DEV"
+.It Ev RPI_DEV
+Device directory, default
+.Pa /dev .
+.It Ev RPI_LOG
+Log searched for crashed programs, default
+.Pa /var/log/messages .
+.El
+.Sh EXIT STATUS
+0 without a FAIL line, 1 with at least one, 2 on a usage error.
+.Sh SEE ALSO
+.Xr devinfo 8 ,
+.Xr freebsd-rpi-update 8 ,
+.Xr sysctl 8

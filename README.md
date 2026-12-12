@@ -130,6 +130,8 @@ The image is assembled with `makefs` and `mkimg`, which are not architecture bou
 
 ## Driver updates
 
+`freebsd-rpi-check` on the full image shows what works on the board: one line per function, `ok`, `look` (try it by hand), `none` or `FAIL`. For any other FreeBSD card: `ssh root@board sh -s < files/freebsd-rpi-check`.
+
 The image trusts one signed pkg repository (`/usr/local/etc/pkg/repos/freebsd-rpi.conf`, default `https://freebsd.tradik.com/m/ports/FreeBSD:15:aarch64/kmods_1`, set with `PKG_REPO_URL` at build time). `freebsd-rpi-update` upgrades only the `freebsd-rpi-*-kmod` packages (one per driver repository), `-n` for a dry run, `-l` to list; see [docs/BUILD.md](docs/BUILD.md) and `freebsd-rpi-update(8)`.
 
 ## Ports

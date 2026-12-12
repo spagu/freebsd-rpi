@@ -1,0 +1,159 @@
+#!/bin/sh
+# SPDX-License-Identifier: BSD-2-Clause
+#
+# Copyright (c) 2026 The freebsd-rpi authors
+#
+# Check what works on this Raspberry Pi: one line per function, in the order
+# of the board table at https://freebsd.tradik.com/rpi/.  It only reads; no
+# module is loaded and no setting changed.  See freebsd-rpi-check(8).
+#
+#   freebsd-rpi-check
+#
+# ok    the function answered
+# look  the driver is there; the note says what is left to try by hand
+# none  no driver or device (not every board has every function)
+# FAIL  it is there and does not work, or every board must have it
+#
+# Environment (for tests): RPI_DEV (/dev), RPI_LOG (/var/log/messages).
+# Exit codes: 0 no FAIL, 1 at least one FAIL, 2 usage.
+set -u
+dev=${RPI_DEV:-/dev}
+log=${RPI_LOG:-/var/log/messages}
+fails=0
+
+# row STATUS FUNCTION NOTE
+row() {
+	[ "$1" != FAIL ] || fails=$((fails + 1))
+	printf '%-5s %-24s %s\n' "$1" "$2" "$3"
+}
+
+# value OID: the sysctl, or nothing.
+value() { sysctl -n "$1" 2> /dev/null; }
+
+# loaded MODULE: it is in the kernel as a file.
+loaded() { kldstat -q -n "$1" 2> /dev/null; }
+
+# attached PATTERN: the first device of devinfo that matches the regex.
+attached() { echo "$devices" | grep -Eo "\\b($1)[0-9]+\\b" | head -n 1; }
+
+# must FUNCTION NOTE: ok with a note, FAIL without (every board has it).
+must() { if [ -n "$2" ]; then row ok "$1" "$2"; else row FAIL "$1" "not found"; fi; }
+
+# may STATUS FUNCTION NOTE: STATUS with a note, none without.
+may() { if [ -n "$3" ]; then row "$1" "$2" "$3"; else row none "$2" "-"; fi; }
+
+checkWifi() {
+	if ! loaded cywfm; then row none Wi-Fi "cywfm not loaded"; return; fi
+	cwIf=$(ifconfig -g wlan 2> /dev/null | head -n 1)
+	if [ -z "$cwIf" ]; then row look Wi-Fi "cywfm loaded, no wlan interface"; return; fi
+	cwText=$(ifconfig "$cwIf")
+	case $cwText in
+	*"status: associated"*)
+		cwBand="Wi-Fi 2.4 GHz"
+		case $cwText in *"(5"[0-9][0-9][0-9]" MHz"*) cwBand="Wi-Fi 5 GHz" ;; esac
+		row ok "$cwBand" "$cwIf, $(echo "$cwText" | grep -Eo 'channel [0-9]+|country [A-Z]+' | paste -sd ' ' -)"
+		;;
+	*) row look Wi-Fi "$cwIf not connected" ;;
+	esac
+}
+
+checkBluetooth() {
+	if ngctl list 2> /dev/null | grep -q 'Type: hci '; then row ok Bluetooth "HCI node present"
+	elif loaded ng_h4; then row look Bluetooth "ng_h4 loaded, radio not started: service rpibt start"
+	else row none Bluetooth "ng_h4 not loaded"; fi
+}
+
+# The temperature must be a number a running board can have.
+checkTemperature() {
+	ctText=$(value hw.rpitemp.temperature || value dev.cpu.0.temperature)
+	ctWhole=${ctText%%.*}
+	case $ctWhole in
+	'') row none "SoC temperature" "rpitemp not loaded" ;;
+	*[!0-9]*) row FAIL "SoC temperature" "$ctText" ;;
+	*) if [ "$ctWhole" -ge 5 ] && [ "$ctWhole" -le 95 ]; then row ok "SoC temperature" "$ctText"; else row FAIL "SoC temperature" "$ctText"; fi ;;
+	esac
+}
+
+# checkPing FUNCTION FAMILY: the default router of the family answers.
+checkPing() {
+	cpGate=$(route -n get "-$2" default 2> /dev/null | awk '$1 == "gateway:" { print $2 }')
+	if [ -z "$cpGate" ]; then row none "$1" "no default route"
+	elif ping "-${1#IPv}" -c 3 -t 5 "$cpGate" > /dev/null 2>&1; then row ok "$1" "router answers"
+	else row FAIL "$1" "router does not answer"; fi
+}
+
+checkEthernet() {
+	for ceIf in $(ifconfig -l ether 2> /dev/null); do
+		case $ceIf in genet* | cgem* | ue*) ;; *) continue ;; esac
+		case $(ifconfig "$ceIf") in
+		*"status: active"*) row ok Ethernet "$ceIf, link up" ;;
+		*) row look Ethernet "$ceIf, no link: is the cable in?" ;;
+		esac
+		return
+	done
+	row none Ethernet "-"
+}
+
+checkCard() {
+	ccText=$(dmesg | grep -E '^mmcsd0: .* at mmc' | tail -n 1 | sed -E 's/^mmcsd0: ([^ ]+) .* at mmc[0-9]+ ([^/]+).*/\1, \2/')
+	if dmesg | grep -Eq '^(mmcsd0: Error indicated|bcm_sdhost_.*ERROR)'; then row FAIL "SD card" "errors in dmesg: $ccText"
+	else may ok "SD card" "$ccText"; fi
+}
+
+# Under-voltage now or since the start, from rpipower.
+checkVoltage() {
+	cvText=$(sysctl dev.rpipower.0.throttled 2> /dev/null | grep -i 'under.*volt')
+	case $cvText in
+	'') row none "Under-voltage flags" "the driver or the firmware does not tell" ;;
+	*": 1"*) row FAIL "Under-voltage flags" "the supply is or was too weak" ;;
+	*) row ok "Under-voltage flags" "none" ;;
+	esac
+}
+
+checkCrashes() {
+	ccCount=$(grep -Ec 'exited on signal (4|10|11)' "$log" 2> /dev/null) || ccCount=0
+	if [ "$ccCount" -gt 0 ]; then row FAIL Programs "$ccCount crashed, see $log"; else row ok Programs "no crash in $log"; fi
+}
+
+[ $# -eq 0 ] || { echo "usage: freebsd-rpi-check" >&2; exit 2; }
+
+devices=$(devinfo 2> /dev/null)
+model=$(value hw.fdt.model) || model=$(kenv -q smbios.system.product)
+echo "${model:-unknown board}, FreeBSD $(uname -r) $(uname -p)"
+memory=$(value hw.realmem) || memory=$(value hw.physmem) || memory=0
+echo "$(value hw.ncpu) x $(value hw.model), $((memory / 1048576)) MB"
+echo
+checkWifi
+checkBluetooth
+may look Sound "$(grep -E '^pcm[0-9]' "$dev/sndstat" 2> /dev/null | head -n 1 | cut -c 1-40)"
+if loaded rp1fan; then row look Fan "rp1fan loaded: does it spin?"; else row none Fan "-"; fi
+checkTemperature
+must "CPU frequency" "$(value dev.cpu.0.freq_levels | sed -E 's#/-?[0-9]+##g; s/$/ MHz/')"
+may ok "Random number generator" "$(attached bcmrng || true)$(loaded rpirng && echo rpirng)"
+may ok Watchdog "$(attached bcmwd || true)$(loaded rpiwdog && echo rpiwdog)"
+may ok "Power domains" "$(value dev.rpipower.0.%desc)"
+checkEthernet
+checkPing IPv4 inet
+checkPing IPv6 inet6
+pins=$(gpioctl -l 2> /dev/null | grep -c '^pin')
+[ "$pins" -gt 0 ] || pins=
+must GPIO "${pins:+$pins pins}"
+may look I2C "$(attached iicbus)"
+may look SPI "$(attached spibus)"
+must UART "$(attached uart)"
+may look PWM "$(attached pwmbus)"
+may look "Second SPI bus (SPI1)" "$(loaded rpiauxspi && echo rpiauxspi)"
+may look "Clock output (GPCLK)" "$(attached rpiclk)"
+# shellcheck disable=SC2012 # names of device nodes, no odd characters
+may look LEDs "$(ls "$dev/led" 2> /dev/null | paste -sd ' ' -)"
+checkCard
+must USB "$(attached usbus)"
+may look "HDMI console" "$(attached 'fb|vtefifb')"
+may look I2S "$(loaded bcm2835_i2s && echo bcm2835_i2s)"
+may ok "Real-time clock" "$(attached efirtc)"
+may ok NVMe "$(attached nvme)"
+checkVoltage
+checkCrashes
+echo
+echo "$fails FAIL"
+[ "$fails" -eq 0 ]

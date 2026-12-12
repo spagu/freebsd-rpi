@@ -36,9 +36,11 @@ stagePkgRepo() {
 	install -m 0444 "$repo/files/keys/freebsd-rpi.pub" "$1$pkgKeyPath"
 }
 
-# stageUpdateTool ROOT: freebsd-rpi-update and its man page.
+# stageUpdateTool ROOT: freebsd-rpi-update, freebsd-rpi-check and their man pages.
 stageUpdateTool() {
 	mkdir -p "$1/usr/local/sbin" "$1/usr/local/share/man/man8"
 	install -m 0555 "$repo/files/freebsd-rpi-update" "$1/usr/local/sbin/freebsd-rpi-update"
 	install -m 0444 "$repo/files/freebsd-rpi-update.8" "$1/usr/local/share/man/man8/freebsd-rpi-update.8"
+	install -m 0555 "$repo/files/freebsd-rpi-check" "$1/usr/local/sbin/freebsd-rpi-check"
+	install -m 0444 "$repo/files/freebsd-rpi-check.8" "$1/usr/local/share/man/man8/freebsd-rpi-check.8"
 }

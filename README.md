@@ -134,6 +134,18 @@ The image is assembled with `makefs` and `mkimg`, which are not architecture bou
 
 The image trusts one signed pkg repository (`/usr/local/etc/pkg/repos/freebsd-rpi.conf`, default `https://freebsd.tradik.com/m/ports/FreeBSD:15:aarch64/kmods_1`, set with `PKG_REPO_URL` at build time). `freebsd-rpi-update` upgrades only the `freebsd-rpi-*-kmod` packages (one per driver repository), `-n` for a dry run, `-l` to list; see [docs/BUILD.md](docs/BUILD.md) and `freebsd-rpi-update(8)`.
 
+### After a base upgrade: the loader
+
+The board starts the FreeBSD loader from the FAT partition (`EFI/BOOT/bootaa64.efi`, on armv7 `bootarm.efi`). A base upgrade replaces `/boot/loader.efi` and `/boot/lua`, not that copy. When the two are far apart, every boot prints `BOOT LOADER IS TOO OLD. PLEASE UPGRADE.` The board still boots. After each base upgrade:
+
+```sh
+freebsd-rpi-check | grep 'Boot loader'   # look: the copy on the FAT partition differs
+freebsd-rpi-update -n -b                 # says what would be replaced
+freebsd-rpi-update -b                    # replaces it, then reboot
+```
+
+`-b` is never run for you. It keeps the old loader beside the new one as `bootaa64.old`, writes the new one as `bootaa64.new`, compares it with `/boot/loader.efi` and only then renames it; a copy that differs is removed and the old loader stays. The FAT partition is looked for on `/boot/efi` and `/boot/msdos` (stock images). If the board does not start afterwards, put the card in another computer and copy `bootaa64.old` over `bootaa64.efi` in `EFI/BOOT`. Not run on a board yet **[U]**.
+
 ## Ports
 
 The driver packages are built from FreeBSD ports. The ports are in [spagu/freebsd-ports](https://github.com/spagu/freebsd-ports), which also says how to build them yourself. [scripts/ports.conf](scripts/ports.conf) names the commit this repository builds from. More: [docs/BUILD.md](docs/BUILD.md#package-repository-and-driver-updates).

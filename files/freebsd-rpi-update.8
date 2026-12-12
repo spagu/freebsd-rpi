@@ -1,15 +1,15 @@
 .\" SPDX-License-Identifier: BSD-2-Clause
 .\" Copyright (c) 2026 The freebsd-rpi authors
-.Dd December 11, 2026
+.Dd December 12, 2026
 .Dt FREEBSD-RPI-UPDATE 8
 .Os
 .Sh NAME
 .Nm freebsd-rpi-update
-.Nd update the freebsd-rpi driver packages only
+.Nd update the freebsd-rpi driver packages, refresh the boot loader
 .Sh SYNOPSIS
 .Nm
 .Op Fl n
-.Op Fl l
+.Op Fl l | b
 .Sh DESCRIPTION
 The
 .Nm
@@ -44,9 +44,65 @@ The options are as follows:
 Dry run: show what would be upgraded, change nothing.
 .It Fl l
 List the installed and the available version of each driver package.
+.It Fl b
+Upgrade nothing; replace the boot loader on the FAT partition with
+.Pa /boot/loader.efi .
+With
+.Fl n
+it only says what it would do.
 .El
+.Sh BOOT LOADER
+The firmware starts the loader from the FAT partition:
+.Pa EFI/BOOT/bootaa64.efi ,
+on armv7
+.Pa EFI/BOOT/bootarm.efi .
+A base upgrade replaces
+.Pa /boot/loader.efi
+and
+.Pa /boot/lua ,
+not that copy; an old one prints
+.Dq BOOT LOADER IS TOO OLD
+at every boot.
+Run
+.Nm
+.Fl b
+after each base upgrade, then reboot.
+It is never run by another tool, because a damaged loader stops the board
+from starting.
+.Pp
+The FAT partition is the first mount point of
+.Pa /boot/efi
+and
+.Pa /boot/msdos .
+When the loader there is the same as
+.Pa /boot/loader.efi
+nothing is written.
+Otherwise the free space is checked, the old loader is copied to
+.Pa bootaa64.old
+.Pq Pa bootarm.old ,
+the new one is written as
+.Pa bootaa64.new ,
+compared with
+.Pa /boot/loader.efi
+and renamed over the loader.
+A copy that differs is removed and the old loader stays.
+A card without a mounted FAT partition or without a loader in
+.Pa EFI/BOOT
+is left alone.
+.Pp
+When the board does not start afterwards, put the card in another computer
+and copy
+.Pa bootaa64.old
+over
+.Pa bootaa64.efi .
 .Sh ENVIRONMENT
 .Bl -tag -width ".Ev RPI_PATTERN"
+.It Ev RPI_EFI
+Mount points searched for the FAT partition, default
+.Dq /boot/efi /boot/msdos .
+.It Ev RPI_LOADER
+Loader of the base system, default
+.Pa /boot/loader.efi .
 .It Ev RPI_REPO
 Repository name, default
 .Dq freebsd-rpi .
@@ -63,11 +119,16 @@ Module directory, default
 Done; no loaded module changed (also after
 .Fl n
 and
-.Fl l ) .
+.Fl l ) ;
+with
+.Fl b ,
+the loader was replaced or is current.
 .It 1
 Error: not root, the repository cannot be read, or
 .Xr pkg 8
-failed.
+failed; with
+.Fl b ,
+the loader was not replaced.
 .It 2
 Usage error.
 .It 3
@@ -79,8 +140,14 @@ Upgraded; at least one loaded module has a new file and needs a reload or a rebo
 Repository definition.
 .It Pa /usr/local/etc/pkg/keys/freebsd-rpi.pub
 Public key of the repository.
+.It Pa /boot/efi/EFI/BOOT/bootaa64.efi
+Loader the firmware starts;
+.Pa bootaa64.old
+beside it is the one before the last
+.Fl b .
 .El
 .Sh SEE ALSO
+.Xr freebsd-rpi-check 8 ,
 .Xr kldstat 8 ,
 .Xr kldxref 8 ,
 .Xr pkg 8 ,

@@ -14,11 +14,15 @@
 # none  no driver or device (not every board has every function)
 # FAIL  it is there and does not work, or every board must have it
 #
-# Environment (for tests): RPI_DEV (/dev), RPI_LOG (/var/log/messages).
+# Environment (for tests): RPI_DEV (/dev), RPI_LOG (/var/log/messages),
+# RPI_EFI (mount points of the FAT partition, "/boot/efi /boot/msdos"),
+# RPI_LOADER (/boot/loader.efi).
 # Exit codes: 0 no FAIL, 1 at least one FAIL, 2 usage.
 set -u
 dev=${RPI_DEV:-/dev}
 log=${RPI_LOG:-/var/log/messages}
+efiDirs=${RPI_EFI:-/boot/efi /boot/msdos}
+loader=${RPI_LOADER:-/boot/loader.efi}
 fails=0
 
 # row STATUS FUNCTION NOTE
@@ -115,6 +119,28 @@ checkCrashes() {
 	if [ "$ccCount" -gt 0 ]; then row FAIL Programs "$ccCount crashed, see $log"; else row ok Programs "no crash in $log"; fi
 }
 
+# The firmware starts a copy of the loader on the FAT partition.  A base
+# upgrade replaces /boot/loader.efi and /boot/lua, not that copy.
+checkLoader() {
+	case $(uname -p) in
+	aarch64) clName=EFI/BOOT/bootaa64.efi ;;
+	armv7) clName=EFI/BOOT/bootarm.efi ;;
+	*) row none "Boot loader" "no loader name for $(uname -p)"; return ;;
+	esac
+	if [ ! -f "$loader" ]; then row none "Boot loader" "no $loader"; return; fi
+	for clDir in $efiDirs; do
+		[ -f "$clDir/$clName" ] || continue
+		cmp -s "$clDir/$clName" "$loader" && clStatus=0 || clStatus=$?
+		case $clStatus in
+		0) row ok "Boot loader" "$clDir/$clName is $loader" ;;
+		1) row look "Boot loader" "$clDir/$clName differs from $loader: freebsd-rpi-update -b" ;;
+		*) row none "Boot loader" "cannot read $clDir/$clName" ;;
+		esac
+		return
+	done
+	row none "Boot loader" "no $clName in $efiDirs"
+}
+
 [ $# -eq 0 ] || { echo "usage: freebsd-rpi-check" >&2; exit 2; }
 
 devices=$(devinfo 2> /dev/null)
@@ -155,6 +181,7 @@ may ok "Real-time clock" "$(attached efirtc)"
 may ok NVMe "$(attached nvme)"
 checkVoltage
 checkCrashes
+checkLoader
 echo
 echo "$fails FAIL"
 [ "$fails" -eq 0 ]

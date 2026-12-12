@@ -6,6 +6,7 @@ All notable changes. Format: [Keep a Changelog](https://keepachangelog.com/en/1.
 
 ### Added
 
+- #2 Loader on the FAT partition after a base upgrade: `freebsd-rpi-check` has a `Boot loader` row (`look` when `EFI/BOOT/bootaa64.efi`, on armv7 `bootarm.efi`, differs from `/boot/loader.efi`; FAT partition on `/boot/efi` or `/boot/msdos`), and `freebsd-rpi-update -b` replaces it: only when asked, free space checked, old loader kept as `bootaa64.old`, new one written as `bootaa64.new`, compared, then renamed; a copy that differs never replaces the loader. `-n -b` is a dry run. Documented in README, `docs/BUILD.md` and both man pages. Host tests only; not run on a board.
 - `freebsd-rpi-check` and its man page: one line per function of the board (Wi-Fi, Bluetooth, sound, temperature, network, pins, SD card and more) with `ok`, `look`, `none` or `FAIL`, in the order of the board table of the site. Reads only; run on a Pi 4.
 - First boot on a board: the full 15.1 image (build 4) starts on a Zero 2 W, joins Wi-Fi from `wifi.conf` and loads `cywfm`, `ng_h4`, `rpitemp` and `rpipower`.
 - Driver packages for FreeBSD 15.2 published as `FreeBSD:15:aarch64/kmods_2` at https://freebsd.tradik.com/m/ports/ (five packages, signed; `kmods_1` unchanged). The 15.2 images point at it.

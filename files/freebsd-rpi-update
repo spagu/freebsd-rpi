@@ -5,20 +5,29 @@
 #
 # Update only the freebsd-rpi driver packages (freebsd-rpi-*-kmod) from the
 # pkg repository "freebsd-rpi"; the base system and other packages are not
-# touched.  See freebsd-rpi-update(8).
+# touched.  With -b nothing is upgraded: the loader on the FAT partition is
+# replaced with /boot/loader.efi, the step a base upgrade leaves out.  See
+# freebsd-rpi-update(8).
 #
-#   freebsd-rpi-update [-n] [-l]
+#   freebsd-rpi-update [-n] [-l | -b]
 #
 # Environment (for tests and special setups): RPI_REPO (repository name,
-# default freebsd-rpi), RPI_PATTERN (package glob), RPI_MODDIR (/boot/modules).
-# Exit codes: 0 done, nothing to reload; 1 error (pkg failed, not root);
-# 2 usage; 3 updated, loaded modules changed: reload them or reboot.
+# default freebsd-rpi), RPI_PATTERN (package glob), RPI_MODDIR (/boot/modules),
+# RPI_EFI (mount points searched for the FAT partition, "/boot/efi
+# /boot/msdos"), RPI_LOADER (/boot/loader.efi).
+# Exit codes: 0 done, nothing to reload; 1 error (pkg failed, not root, loader
+# not replaced); 2 usage; 3 updated, loaded modules changed: reload them or
+# reboot.
 set -u
 repoName=${RPI_REPO:-freebsd-rpi}
 pattern=${RPI_PATTERN:-freebsd-rpi-*-kmod}
 modDir=${RPI_MODDIR:-/boot/modules}
+efiDirs=${RPI_EFI:-/boot/efi /boot/msdos}
+loader=${RPI_LOADER:-/boot/loader.efi}
+# KiB left free beyond the two files: FAT stores whole clusters.
+spareKb=128
 
-usage() { echo "usage: freebsd-rpi-update [-n] [-l]" >&2; exit 2; }
+usage() { echo "usage: freebsd-rpi-update [-n] [-l | -b]" >&2; exit 2; }
 fail() { echo "freebsd-rpi-update: $*" >&2; exit 1; }
 
 # loadedSums: "module checksum" of every loaded module that has a file in
@@ -59,20 +68,91 @@ reportReload() {
 	return 3
 }
 
+# loaderName: the file the firmware of this processor starts from EFI/BOOT.
+loaderName() {
+	case $(uname -p) in
+	aarch64) echo bootaa64.efi ;;
+	armv7) echo bootarm.efi ;;
+	*) fail "no loader name for $(uname -p)" ;;
+	esac
+}
+
+# fatDir: the first directory of efiDirs that is a mount point.
+fatDir() {
+	for fdDir in $efiDirs; do
+		[ "$(df -k "$fdDir" 2> /dev/null | awk 'END { print $NF }')" = "$fdDir" ] || continue
+		echo "$fdDir"
+		return 0
+	done
+	fail "no FAT partition mounted on: $efiDirs"
+}
+
+# sizeKb FILE: its size in KiB, rounded up.
+sizeKb() { echo $((($(wc -c < "$1") + 1023) / 1024)); }
+
+# checkSpace DIR TARGET: DIR has room for the backup of TARGET and the new file.
+checkSpace() {
+	csNeed=$(($(sizeKb "$loader") + $(sizeKb "$2") + spareKb))
+	csFree=$(df -k "$1" | awk 'END { print $(NF - 2) }')
+	[ "${csFree:-0}" -ge "$csNeed" ] 2> /dev/null ||
+	    fail "$1 has ${csFree:-?} KiB free, $csNeed needed; the loader is unchanged"
+}
+
+# writeLoader TARGET: a backup beside TARGET, the new file under a temporary
+# name, compared, then renamed.  A copy that differs is removed and TARGET
+# stays; a TARGET that differs after the rename is put back from the backup.
+writeLoader() {
+	wlBackup=${1%.efi}.old
+	wlNew=${1%.efi}.new
+	if ! { cp "$1" "$wlBackup" && cmp -s "$1" "$wlBackup"; }; then
+		fail "cannot write the backup $wlBackup; the loader is unchanged"
+	fi
+	if ! { cp "$loader" "$wlNew" && sync && cmp -s "$loader" "$wlNew"; }; then
+		rm -f "$wlNew"
+		fail "the copy $wlNew differs from $loader; removed, the loader is unchanged"
+	fi
+	mv -f "$wlNew" "$1" && sync && cmp -s "$loader" "$1" && return 0
+	rm -f "$wlNew"
+	if cmp -s "$wlBackup" "$1" || { cp "$wlBackup" "$1" && cmp -s "$wlBackup" "$1"; }; then
+		fail "the rename failed; $1 is the old loader"
+	fi
+	fail "$1 is damaged: copy $wlBackup over it before a reboot"
+}
+
+# refreshLoader DRYRUN: replace the loader on the FAT partition when it
+# differs from /boot/loader.efi.
+refreshLoader() {
+	[ -s "$loader" ] || fail "no $loader"
+	rlName=$(loaderName) || exit 1
+	rlDir=$(fatDir) || exit 1
+	rlTarget=$rlDir/EFI/BOOT/$rlName
+	[ -f "$rlTarget" ] || fail "no $rlTarget: this card does not start from it, nothing written"
+	if cmp -s "$loader" "$rlTarget"; then echo "$rlTarget is current"; return 0; fi
+	if [ "$1" = 1 ]; then echo "would replace $rlTarget with $loader"; return 0; fi
+	rm -f "${rlTarget%.efi}.new"
+	checkSpace "$rlDir" "$rlTarget"
+	writeLoader "$rlTarget"
+	echo "$rlTarget replaced, the old one is ${rlTarget%.efi}.old; reboot to start the new loader"
+}
+
 dryRun=0
 list=0
-while getopts nl opt; do
+boot=0
+while getopts nlb opt; do
 	case $opt in
 	n) dryRun=1 ;;
 	l) list=1 ;;
+	b) boot=1 ;;
 	*) usage ;;
 	esac
 done
 shift $((OPTIND - 1))
 [ $# -eq 0 ] || usage
+[ "$list$boot" != 11 ] || usage
 
 [ "$list" = 1 ] && { listPackages; exit $?; }
 [ "$dryRun" = 1 ] || [ "$(id -u)" = 0 ] || fail "run as root"
+[ "$boot" = 1 ] && { refreshLoader "$dryRun"; exit $?; }
 pkg update -q -r "$repoName" || fail "cannot read repository $repoName"
 before=$(loadedSums)
 upgradePackages "$dryRun" || fail "pkg upgrade failed"

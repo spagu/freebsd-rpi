@@ -25,17 +25,17 @@ stub "$BIN" gpioctl 'cat "$S/gpio"'
 stub "$BIN" ngctl 'cat "$S/ngctl"'
 stub "$BIN" dmesg 'cat "$S/dmesg"'
 stub "$BIN" kenv 'echo "Raspberry Pi 5 Model B"'
-stub "$BIN" uname 'case $1 in -r) echo 15.1-RELEASE ;; *) echo aarch64 ;; esac'
+stub "$BIN" uname 'case $1 in -r) echo 15.1-RELEASE ;; *) echo ${FAKE_ARCH:-aarch64} ;; esac'
 PATH=$BIN:$PATH
 export PATH S
 
 # board NAME: an empty state directory, selected.
 board() {
 	S=$WORK/$1
-	mkdir -p "$S/dev/led"
+	mkdir -p "$S/dev/led" "$S/efi/EFI/BOOT"
 	for f in sysctl kld devinfo wlan ether route-inet route-inet6 gpio ngctl dmesg log dev/sndstat; do : > "$S/$f"; done
 }
-run() { RPI_DEV=$S/dev RPI_LOG=$S/log sh "$tool" "$@" > "$S/out" 2>&1; }
+run() { RPI_DEV=$S/dev RPI_LOG=$S/log RPI_EFI="$S/none $S/efi" RPI_LOADER=$S/loader.efi sh "$tool" "$@" > "$S/out" 2>&1; }
 # line STATUS FUNCTION NOTE: that line is in the output.
 line() { expectIn "$2: $1" "$S/out" "$(printf '%-5s %-24s %s' "$1" "$2" "$3")"; }
 
@@ -59,6 +59,8 @@ echo 'fb0: 656x416(656x416@0,0) 32bpp' > "$S/dmesg"
 echo 'mmcsd0: 32GB <SDHC SS32G 8.0 SN 1 MFG 08/2015 by 3 SD> at mmc0 50.0MHz/4bit/65535-block' >> "$S/dmesg"
 echo 'pcm0: <VCHIQ audio> on vchiq0 (play)' > "$S/dev/sndstat"
 : > "$S/dev/led/ACT"
+echo "loader 3.0" > "$S/loader.efi"
+echo "loader 3.0" > "$S/efi/EFI/BOOT/bootaa64.efi"
 run && check ok "status 0 without a FAIL" || check fail "status: $(cat "$S/out")"
 expectIn "board and release" "$S/out" "Raspberry Pi Zero 2 W Rev 1.0, FreeBSD 15.1-RELEASE aarch64"
 expectIn "processor and memory" "$S/out" "4 x ARM Cortex-A53 r0p4, 448 MB"
@@ -81,6 +83,7 @@ line ok "Real-time clock" efirtc0
 line look "USB touch screen" hmt0
 line ok "Under-voltage flags" none
 line ok Programs "no crash"
+line ok "Boot loader" "$S/efi/EFI/BOOT/bootaa64.efi is $S/loader.efi"
 expectIn "count of failures" "$S/out" "0 FAIL"
 printf '\tssid Home channel 36 (5180 MHz 11a)\n\tstatus: associated\n' > "$S/if.wlan0"
 run
@@ -109,6 +112,22 @@ line FAIL "SD card" "errors in dmesg: 2GB, 25.0MHz"
 line FAIL "Under-voltage flags" "the supply is or was too weak"
 line look "HDMI console" "vt(efifb): resolution 1920x1080"
 line FAIL Programs "1 crashed"
+line none "Boot loader" "no $S/loader.efi"
+echo "loader 3.0" > "$S/loader.efi"
+echo "loader 1.1" > "$S/efi/EFI/BOOT/bootaa64.efi"
+run
+line look "Boot loader" "$S/efi/EFI/BOOT/bootaa64.efi differs from $S/loader.efi: freebsd-rpi-update -b"
+grep -q '^FAIL  *Boot loader' "$S/out" && check fail "an old loader is a FAIL" || check ok "an old loader is not a FAIL"
+mv "$S/efi/EFI/BOOT/bootaa64.efi" "$S/efi/EFI/BOOT/bootarm.efi"
+run
+line none "Boot loader" "no EFI/BOOT/bootaa64.efi in $S/none $S/efi"
+export FAKE_ARCH=armv7
+run
+line look "Boot loader" "$S/efi/EFI/BOOT/bootarm.efi differs"
+FAKE_ARCH=riscv64
+run
+line none "Boot loader" "no loader name for riscv64"
+unset FAKE_ARCH
 
 board empty
 echo ng_h4 > "$S/kld"

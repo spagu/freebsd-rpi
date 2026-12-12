@@ -30,14 +30,35 @@ Not every board has every function.
 The function is there and does not work, or it is missing and every board
 has it.
 .El
+.Pp
+The last line,
+.Dq Boot loader ,
+compares the loader the firmware starts from the FAT partition
+.Po
+.Pa EFI/BOOT/bootaa64.efi ,
+on armv7
+.Pa EFI/BOOT/bootarm.efi
+.Pc
+with
+.Pa /boot/loader.efi .
+A base upgrade replaces only the second.
+When they differ the line says look:
+.Ql freebsd-rpi-update -b
+replaces the copy on the FAT partition.
 .Sh ENVIRONMENT
-.Bl -tag -width ".Ev RPI_DEV"
+.Bl -tag -width ".Ev RPI_LOADER"
 .It Ev RPI_DEV
 Device directory, default
 .Pa /dev .
 .It Ev RPI_LOG
 Log searched for crashed programs, default
 .Pa /var/log/messages .
+.It Ev RPI_EFI
+Mount points searched for the FAT partition, default
+.Dq /boot/efi /boot/msdos .
+.It Ev RPI_LOADER
+Loader of the base system, default
+.Pa /boot/loader.efi .
 .El
 .Sh EXIT STATUS
 0 without a FAIL line, 1 with at least one, 2 on a usage error.

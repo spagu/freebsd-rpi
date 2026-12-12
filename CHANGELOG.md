@@ -22,6 +22,7 @@ All notable changes. Format: [Keep a Changelog](https://keepachangelog.com/en/1.
 
 ### Fixed
 
+- `config.txt`: `core_freq=250` and `core_freq_min=250` for the Pi 3 B and Zero 2 W. With the default core clock some SD cards give CRC errors and the kernel panics before the root is mounted. On a card with an older build add the two lines by hand.
 - The root grows at the first boot: the images had `growfs_enable` but no `/firstboot`, and rc runs `growfs` only while that file exists. On a card with an older build run `service growfs onestart` once.
 - `country` in `wifi.conf` now reaches the kernel: `rpi_wifi` writes `create_args_wlan0="country XX"`, lite and micro create `wlan0` with it (`etc/regdomain.xml` added to both). Before, only `wpa_supplicant.conf` had it and the interface stayed on FCC/US. A code `regdomain.xml` does not know is left out.
 - No macOS AppleDouble files in the published repository: `pkg-repo.tar.gz` of `pkg-20261212`, packed on macOS, held 62 `._*` files (next to every package, `meta.conf` and the ports, also inside `freebsd-rpi-ports.tar.gz`), and the index listed them. `lib/common.sh` exports `COPYFILE_DISABLE=1` for every tar the scripts run, and `writeIndex` skips `._*` names. The live archive was cleaned and uploaded again; packages and signatures unchanged.

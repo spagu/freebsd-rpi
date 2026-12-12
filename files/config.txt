@@ -18,12 +18,19 @@ kernel=u-boot.bin
 device_tree_address=0x4000
 dtparam=audio=on,i2c_arm=on,spi=on
 dtoverlay=disable-bt
+# SD clock, see [pi02].
+core_freq=250
+core_freq_min=250
 
 [pi02]
 kernel=u-boot.bin
 device_tree_address=0x4000
 dtparam=audio=on,i2c_arm=on,spi=on
 dtoverlay=disable-bt
+# The SD clock is made from the core clock.  At the default 400 MHz FreeBSD
+# gets CRC errors from some cards and panics in bcm_sdhost_command.
+core_freq=250
+core_freq_min=250
 
 [pi4]
 kernel=u-boot.bin

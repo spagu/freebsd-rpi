@@ -71,6 +71,9 @@ for f in $firmwareFiles overlays/mmc.dtbo overlays/disable-bt.dtbo u-boot.bin \
     RPI_EFI.fd bcm2712-rpi-5-b.dtb EFI/BOOT/bootaa64.efi config.txt wifi.conf licences/README.md; do
 	expectFile "FAT has $f" "$efi/$f"
 done
+for s in pi3 pi02; do
+	expectEq "[$s] holds the core clock at 250 MHz" 2 "$(sed -n "/^\\[$s\\]/,/^\\[pi4\\]\\|^$/p" "$efi/config.txt" | grep -cE '^core_freq(_min)?=250$')"
+done
 expectEq "Pi 5 device tree from the UEFI release" dtb5 "$(cat "$efi/bcm2712-rpi-5-b.dtb")"
 expectEq "loader is bootaa64.efi" efi "$(cat "$efi/EFI/BOOT/bootaa64.efi")"
 

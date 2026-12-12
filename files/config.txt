@@ -1,10 +1,17 @@
 # config.txt of the freebsd-rpi image: one file for every board.
 # The Raspberry Pi firmware applies a [section] only on the boards it
-# names; [all] ends a section.  Pi 3 B, Pi 4, Pi 400 and Zero 2 W start
-# u-boot with a device tree; the Pi 5 starts the UEFI firmware (ACPI).
+# names; [all] ends a section.  Pi 2 v1.2, Pi 3 B, Pi 4, Pi 400 and Zero 2 W
+# start u-boot with a device tree; the Pi 5 starts the UEFI firmware (ACPI).
 
 [all]
 arm_64bit=1
+
+# Experimental: Pi 2 Model B v1.2 (BCM2837).  The v1.1 has a 32-bit
+# processor and does not start with arm_64bit=1.
+[pi2]
+kernel=u-boot.bin
+device_tree_address=0x4000
+dtparam=audio=on,i2c_arm=on,spi=on
 
 [pi3]
 kernel=u-boot.bin

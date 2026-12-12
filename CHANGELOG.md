@@ -17,6 +17,7 @@ All notable changes. Format: [Keep a Changelog](https://keepachangelog.com/en/1.
 
 ### Changed
 
+- README: status is pre-release, not design; the releases section points at the published images.
 - New signing key of the package repository (2026-12-12): `files/keys/freebsd-rpi.pub` replaced. The private part of the first key existed only as a GitHub secret, which cannot be read back, and nothing was ever signed with it. An image built before this date carries the old public key and cannot verify the repository; rebuild it.
 - The driver packages are built from FreeBSD ports instead of hand-made `pkg create` manifests. Each driver repository owns its port in `ports/<port>/` (branch `ports` in each local checkout, not pushed yet); `scripts/ports.conf` lists repository, commit, path, category, architecture and archive SHA-256, `scripts/assemble-ports.sh` builds the overlay, `scripts/check-ports.sh` checks it against `components.conf`, `scripts/update-port.sh` bumps a port (rewrites `DISTVERSION`, `GH_TAGNAME`, `distinfo`). `build-packages.sh` clones the quarterly ports tree (`portsBranch`), installs the kernel sources and runs `make package` per port for the machine's architecture (`PKG_ARCH`, default `uname -p`). Package names stay `freebsd-rpi-<name>-kmod`.
 - Two ABIs: `FreeBSD:15:aarch64` (Pi ports) and `FreeBSD:15:amd64` (laptop ports `acpi_intel_sst-kmod`, `sst-panel`, `intel_rapl-kmod`, ONLY_FOR_ARCHS amd64); the image and `freebsd-rpi-update` stay aarch64-only. `releaseSet` takes the architecture from `PKG_ARCH`.
@@ -49,6 +50,7 @@ All notable changes. Format: [Keep a Changelog](https://keepachangelog.com/en/1.
 
 ### Added
 
+- Pi 2 Model B v1.2 (BCM2837), experimental: `boardId` knows `Raspberry Pi 2 Model B Rev 1.2` (id `pi2`: sound and sensor modules, no Wi-Fi or Bluetooth), `config.txt` has a `[pi2]` section, and `rpi_modules` prints that the board is experimental. Not booted yet. The 32-bit v1.1 is not matched.
 - Wi-Fi at the first boot: `wifi.conf` at the top of the FAT partition of every image (`ssid`, `password`, `country`; plain text, taken as written). Full image: `/etc/rc.d/rpi_wifi` writes `/etc/wpa_supplicant.conf` and the `wlan0` lines for netif; lite and micro: rc makes the wpa_supplicant settings from it. Shared code in `files/rpi_wifi.sh`, tests in `tests/sh/test_wifi.sh`. Not yet tried on a board.
 - First package set published: `make vm-packages RELEASE=15.1` built and signed the five Pi driver packages from the ports overlay, `make publish TAG=pkg-20261212` put them and the ports tree at https://freebsd.tradik.com/m/ports/.
 - Micro image: `make image-micro`, `make vm-image-micro` (`scripts/build-lite.sh RELEASE N micro`, `microPackages` and `microBins` in `components.conf`): the lite image without `/rescue` and ntpd, with a short list of dynamic base programs and the root not compressed on the FAT partition. Measured for 15.1: 13.7 MiB `.img.xz`, 65 MiB `.img`. Boots in qemu (512 MB) up to an ssh login; not yet booted on a board.

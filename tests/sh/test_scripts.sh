@@ -78,10 +78,11 @@ expectEq "build-image.sh needs the boot files" "error: no boot files for 16.0: r
 # config.txt: one file, a section per board.
 C=$REPO/files/config.txt
 section() { awk -v s="[$1]" '/^\[/ { on = ($0 == s) } on' "$C"; }
-for b in pi3 pi02 pi4; do
+for b in pi2 pi3 pi02 pi4; do
 	section "$b" | grep -qx 'kernel=u-boot.bin' && check ok "[$b] starts u-boot" || check fail "[$b] u-boot"
 done
 section pi5 | grep -qx 'armstub=RPI_EFI.fd' && check ok "[pi5] starts the UEFI firmware" || check fail "[pi5] UEFI"
 expectEq "dtoverlay=mmc only under [pi4]" "1 1" "$(grep -c '^dtoverlay=mmc' "$C") $(section pi4 | grep -c '^dtoverlay=mmc')"
+section pi2 | grep -q "disable-bt" && check fail "[pi2] has a Bluetooth line" || check ok "[pi2] has no Bluetooth line (the board has none)"
 expectEq "file ends in [all]" "[all]" "$(grep '^\[' "$C" | tail -n 1)"
 finish

@@ -97,7 +97,7 @@ All pins are in [scripts/components.conf](../scripts/components.conf).
 | Base system: `FreeBSD-set-minimal`, `FreeBSD-kernel-generic`, `FreeBSD-ssh`, `FreeBSD-ntp` | pkgbase, `pkg+https://pkg.FreeBSD.org/FreeBSD:<major>:aarch64/base_release_<minor>` | pkg, signing keys `/usr/share/keys/pkgbase-<major>` |
 | Kernel sources for the modules: `FreeBSD-src-sys` | same pkgbase repository | pkg |
 | Raspberry Pi firmware (`start*.elf`, `fixup*.dat`, DTBs, overlays) | port `sysutils/rpi-firmware`, `FreeBSD:<major>:aarch64/quarterly` | pkg, keys `/usr/share/keys/pkg` |
-| `u-boot.bin` (Pi 3 B, Pi 4, Pi 400, Zero 2 W) | port `sysutils/u-boot-rpi-arm64`, same repository | pkg |
+| `u-boot.bin` (Pi 2 v1.2, Pi 3 B, Pi 4, Pi 400, Zero 2 W) | port `sysutils/u-boot-rpi-arm64`, same repository | pkg |
 | `RPI_EFI.fd` and `bcm2712-rpi-5-b.dtb` (Pi 5) | `worproject/rpi5-uefi` release v0.3, `RPi5_UEFI_Release_v0.3.zip` | SHA-256 in `components.conf` |
 | Driver modules | `spagu/freebsd-rpi-{wifi,bt,audio,soc,rp1,fan}`, source archive at the pinned ref | built from source; archive SHA-256 in `components.conf` |
 | Wi-Fi firmware | `tools/fetch-firmware.sh` of freebsd-rpi-wifi, one set per board | SHA-256 in that repository |
@@ -184,9 +184,12 @@ One file for every board; the firmware applies a section only on the boards it n
 | Section | Boards | Boot path |
 | --- | --- | --- |
 | `[pi3]`, `[pi02]`, `[pi4]` | Pi 3 B, Zero 2 W, Pi 4, Pi 400 | `kernel=u-boot.bin`, device tree at `0x4000` |
+| `[pi2]` | Pi 2 Model B v1.2 (experimental) | the same, without the Bluetooth overlay (the board has none) |
 | `[pi5]` | Pi 5 | `armstub=RPI_EFI.fd`, ACPI |
 
 `dtoverlay=mmc` stays under `[pi4]` only: on a Zero 2 W it switches the Wi-Fi bus off. Whether `[pi3]` also matches the Zero 2 W does not matter, because both sections carry the same lines.
+
+The firmware applies `[pi2]` to both versions of the Pi 2. Only the v1.2 (BCM2837) can go on from there: `arm_64bit=1` asks for a 64-bit start, which the 32-bit v1.1 cannot do. The v1.2 path is **[U]**: that the firmware loads `bcm2710-rpi-2-b.dtb` for it, that `u-boot-rpi-arm64` runs on it, and which model string the kernel sees, are not taken from a boot. The device tree file on the card says `Raspberry Pi 2 Model B rev 1.2` **[M]** (read from the image); the firmware usually rewrites the model with `Rev`, so `rpi_modules` matches both spellings.
 
 ## USB device mode (Zero 2 W)
 

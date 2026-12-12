@@ -1,11 +1,11 @@
 <h1 align="center">freebsd-rpi</h1>
 
-<p align="center">One small FreeBSD arm64 image for the Raspberry Pi 3 B, Pi 4, Pi 400, Zero 2 W and Pi 5, with the drivers from the freebsd-rpi-* repositories on it. <b>Design stage: nothing is built yet.</b></p>
+<p align="center">One small FreeBSD arm64 image for the Raspberry Pi 3 B, Pi 4, Pi 400, Zero 2 W and Pi 5, with the drivers from the freebsd-rpi-* repositories on it. The Pi 2 Model B v1.2 is detected too, as experimental. <b>Pre-release: the images build and boot in qemu; none has been booted on a board yet.</b></p>
 
 <p align="center">
   <img alt="FreeBSD 15.1, 15.2, 16 arm64" src="https://img.shields.io/badge/FreeBSD-15.1%20%C2%B7%2015.2%20%C2%B7%2016-AB2B28?style=flat-square&labelColor=1f2328&logo=freebsd&logoColor=white">
   <img alt="Raspberry Pi 3 B, 4, Zero 2 W, 5" src="https://img.shields.io/badge/Raspberry%20Pi-3%20B%20%C2%B7%204%20%C2%B7%20Zero%202%20W%20%C2%B7%205-C51A4A?style=flat-square&labelColor=1f2328&logo=raspberrypi&logoColor=white">
-  <img alt="Status: design" src="https://img.shields.io/badge/status-design-6E7781?style=flat-square&labelColor=1f2328">
+  <img alt="Status: pre-release" src="https://img.shields.io/badge/status-pre--release-6E7781?style=flat-square&labelColor=1f2328">
   <img alt="Licence BSD-2-Clause" src="https://img.shields.io/badge/licence-BSD--2--Clause-6E7781?style=flat-square&labelColor=1f2328">
 </p>
 
@@ -34,11 +34,11 @@ Kernel modules are built per minor release, because a module is bound to the ker
 
 ## How one image can boot all boards
 
-All boards read `config.txt` from the first FAT partition. Its conditional sections (`[pi3]`, `[pi4]`, `[pi02]`, `[pi5]`) select per board; the Pi 5 firmware honours them **[M]** (owner, on the test Pi 5).
+All boards read `config.txt` from the first FAT partition. Its conditional sections (`[pi2]`, `[pi3]`, `[pi4]`, `[pi02]`, `[pi5]`) select per board; the Pi 5 firmware honours them **[M]** (owner, on the test Pi 5).
 
 | Board | Firmware path | Hardware description | Then |
 | --- | --- | --- | --- |
-| Pi 3 B, Pi 4, Pi 400, Zero 2 W | `kernel=u-boot.bin` (as the stock image) | device tree | `EFI/BOOT/bootaa64.efi`, the FreeBSD loader |
+| Pi 3 B, Pi 4, Pi 400, Zero 2 W, Pi 2 v1.2 (experimental) | `kernel=u-boot.bin` (as the stock image) | device tree | `EFI/BOOT/bootaa64.efi`, the FreeBSD loader |
 | Pi 5 | `armstub=RPI_EFI.fd` (UEFI firmware, v0.3 tested) | ACPI | the same loader |
 
 From the loader on, every board runs the same kernel (GENERIC) and the same root file system. Board specific lines move into sections, which also removes a known trap: `dtoverlay=mmc` switches the Zero 2 W Wi-Fi bus off, so it goes under `[pi4]` only.
@@ -74,8 +74,15 @@ Settings in `/etc/rc.conf`: `rpi_modules_enable="YES"` (default in the image), `
 | Pi 4, Pi 400 | `cywfm`, `ng_h4` Bluetooth, `vchiq` + `bcm2835_audio`, `rpitemp`, `rpipower` |
 | Zero 2 W | `cywfm`, `ng_h4` Bluetooth, `rpitemp`, `rpipower` |
 | Pi 3 B | as the Zero 2 W, plus `vchiq` + `bcm2835_audio` |
+| Pi 2 v1.2 (experimental) | `vchiq` + `bcm2835_audio`, `rpitemp`, `rpipower` |
 
-The model strings matched are `Raspberry Pi 5 Model B`, `4 Model B`, `400`, `Zero 2 W` and `3 Model B` (a prefix match, so the 3 B+ gets the Pi 3 B set) **[U: read on each board; the Pi 3 B set and the exact rp1 module list are not yet booted]**.
+The model strings matched are `Raspberry Pi 5 Model B`, `4 Model B`, `400`, `Zero 2 W`, `3 Model B` (a prefix match, so the 3 B+ gets the Pi 3 B set) and `2 Model B Rev 1.2` **[U: read on each board; the Pi 3 B set and the exact rp1 module list are not yet booted]**.
+
+### Pi 2 Model B v1.2 (experimental)
+
+The Pi 2 came in two versions. The v1.2 has the 64-bit BCM2837 of the Pi 3, so this image can run on it: its device tree is on the card, `config.txt` has a `[pi2]` section and `rpi_modules` knows the model string `Raspberry Pi 2 Model B Rev 1.2` (also spelled `rev 1.2`, as in the device tree file). It has no Wi-Fi or Bluetooth, so only sound and the sensor drivers are loaded, and it needs the Ethernet port to be reached. Nobody has booted it yet **[U]**; `rpi_modules` says so on the console.
+
+The v1.1 (BCM2836) is 32-bit and cannot run this image. Neither can the Pi 1, the first Zero or the Zero W: they are ARMv6, which FreeBSD 15 no longer supports. The revision is printed on the board, next to the name.
 
 ## Wi-Fi at the first boot
 
@@ -134,7 +141,7 @@ The image and `freebsd-rpi-update` carry only the Pi packages. Bumping a driver:
 
 ## Releases
 
-None yet. Images will be published as GitHub Releases of this repository: `freebsd-rpi-<release>-<n>.img.xz` with its SHA-256.
+The images are on the [releases page](https://github.com/spagu/freebsd-rpi/releases) of this repository: `freebsd-rpi-<release>-<n>.img.xz` (full), `freebsd-rpi-lite-...` and `freebsd-rpi-micro-...`, each with its SHA-256. The first one, `v15.1-1`, is a pre-release: the images boot in qemu, not yet on a board. `make release-images TAG=...` attaches the files of `out/`.
 
 ## Related
 

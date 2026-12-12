@@ -46,6 +46,10 @@ checkBoard "Raspberry Pi 4 Model B Rev 1.5" pi4 "cywfm ng_h4 $sound rpitemp rpip
 checkBoard "Raspberry Pi 400 Rev 1.0" pi400 "cywfm ng_h4 $sound rpitemp rpipower"
 checkBoard "Raspberry Pi Zero 2 W Rev 1.0" zero2w "cywfm ng_h4 rpitemp rpipower"
 checkBoard "Raspberry Pi 3 Model B Rev 1.2" pi3 "cywfm ng_h4 $sound rpitemp rpipower"
+checkBoard "Raspberry Pi 2 Model B Rev 1.2" pi2 "$sound rpitemp rpipower"
+expectEq "Pi 2 v1.2 as the device tree file spells it" pi2 "$(boardId "Raspberry Pi 2 Model B rev 1.2")"
+boardId "Raspberry Pi 2 Model B" > /dev/null && check fail "Pi 2 without a revision rejected" || check ok "Pi 2 without a revision rejected"
+boardId "Raspberry Pi 2 Model B Rev 1.1" > /dev/null && check fail "Pi 2 v1.1 (32-bit) rejected" || check ok "Pi 2 v1.1 (32-bit) rejected"
 boardId "Some Other Board" > /dev/null && check fail "unknown model rejected" || check ok "unknown model rejected"
 boardId "" > /dev/null && check fail "empty model rejected" || check ok "empty model rejected"
 boardModules nope > /dev/null && check fail "unknown id has no modules" || check ok "unknown id has no modules"
@@ -87,6 +91,11 @@ run "Raspberry Pi Zero 2 W Rev 1.0" "" "" "" > /dev/null
 expectEq "Zero 2 W loads 4 modules" 4 "$(wc -l < "$LOG" | tr -d ' ')"
 run "Raspberry Pi 3 Model B Rev 1.2" "" "" "" > /dev/null
 expectEq "Pi 3 B loads 6 modules" 6 "$(wc -l < "$LOG" | tr -d ' ')"
+out=$(run "Raspberry Pi 2 Model B Rev 1.2" "" "" "")
+expectEq "Pi 2 v1.2 loads 4 modules, no Wi-Fi or Bluetooth" "-n vchiq -n bcm2835_audio -n rpitemp -n rpipower" "$(tr '\n' ' ' < "$LOG" | sed 's/ $//')"
+has "Pi 2 v1.2 announced as experimental" "$out" "rpi_modules: pi2 (Raspberry Pi 2 Model B Rev 1.2), experimental: not yet booted by the authors"
+out=$(run "Raspberry Pi 4 Model B Rev 1.5" "" "" "")
+case $out in *experimental*) check fail "Pi 4 marked experimental" ;; *) check ok "a tested board is not marked experimental" ;; esac
 run "Raspberry Pi 400 Rev 1.0" "" "" "" > /dev/null
 expectEq "Pi 400 loads 6 modules" 6 "$(wc -l < "$LOG" | tr -d ' ')"
 out=$(run "Vendor Board" "" "" "")

@@ -271,10 +271,10 @@ country=PL
 
 The text after `=` is taken as it is (spaces and any character allowed, no quotes needed; a file saved on Windows is fine). An empty `password` is an open network; a password of fewer than 8 or more than 63 characters is refused with a message on the console. The file is read at every boot. The password stays on the card in plain text.
 
-- Full image: `/etc/rc.d/rpi_wifi` (after `rpi_modules`, before `netif`) writes `/etc/wpa_supplicant.conf` and, in `/etc/rc.conf.d/network`, `wlans_cywfm0="wlan0"` and `ifconfig_wlan0="WPA DHCP"`. Without an `ssid` in `wifi.conf` it touches nothing, so Wi-Fi set up by hand stays. Knobs: `rpi_wifi_enable`, `rpi_wifi_device`, `rpi_wifi_file`.
+- Full image: `/etc/rc.d/rpi_wifi` (after `rpi_modules`, before `netif`) writes `/etc/wpa_supplicant.conf` and adds to `/etc/rc.conf.d/network` the lines `wlans_cywfm0="wlan0"` and `ifconfig_wlan0="WPA DHCP"` (a line of that name already there stays). Without an `ssid` in `wifi.conf` it touches nothing, so Wi-Fi set up by hand stays. Knobs: `rpi_wifi_enable`, `rpi_wifi_device`, `rpi_wifi_file`.
 - Lite and micro images: rc makes `/var/run/wpa_supplicant.conf` from it, unless `rpi-lite/wpa_supplicant.conf` is there (for what `ssid` and `password` cannot say).
 
-The parsing and the rc script are tested on the host (`tests/sh/test_wifi.sh`); joining a network with it on a board is **[U]**.
+The parsing and the rc script are tested on the host (`tests/sh/test_wifi.sh`), and in qemu (2026-12-12) **[M]**: the full image (build 3) wrote both files and netif tried to make `wlan0` on `cywfm0`; lite 9 and micro 8 made the wpa_supplicant settings from a file with Windows line ends and a password with spaces, quotes and `$`. qemu has no Wi-Fi device, so joining a network on a board is **[U]**. The same boot of the full image ran `pkg bootstrap`, `pkg update -r freebsd-rpi` and `pkg install freebsd-rpi-soc-kmod` against https://freebsd.tradik.com/m/ports/ with the public key of the image **[M]**.
 
 ## Writing the card
 

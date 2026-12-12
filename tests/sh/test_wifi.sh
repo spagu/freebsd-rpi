@@ -4,7 +4,7 @@
 # Copyright (c) 2026 The freebsd-rpi authors
 #
 # files/rpi_wifi.sh (wifi.conf to wpa_supplicant.conf) and the rc script
-# files/rc.d/rpi_wifi with a fake rc.subr and a stub sysrc.
+# files/rc.d/rpi_wifi with a fake rc.subr.
 
 # Stubs are single-quoted sh bodies; "a && check ok || check fail" is the check idiom.
 # shellcheck disable=SC2015,SC2016
@@ -58,19 +58,22 @@ printf '%s\n' 'load_rc_config() { :; }' \
     'run_rc_command() { eval "$start_cmd"; }' > "$WORK/rc.subr"
 sed -e "s#/etc/rc.subr#$WORK/rc.subr#" -e "s#/usr/local/share/freebsd-rpi/wifi.sh#$REPO/files/rpi_wifi.sh#" \
     "$REPO/files/rc.d/rpi_wifi" > "$WORK/rpi_wifi"
-stub "$BIN" sysrc 'echo "sysrc $*" >> "$WORK/sysrc.log"'
-export WORK
 printf 'ssid=Home\npassword=correct horse\n' > "$c"
 mkdir -p "$WORK/etc"
 out=$(PATH=$BIN:$PATH rpi_wifi_file=$c rpi_wifi_etc=$WORK/etc sh "$WORK/rpi_wifi" start 2>&1)
 expectEq "rc script reports" "rpi_wifi: Wi-Fi set up from $c" "$out"
 expectIn "rc script writes wpa_supplicant.conf" "$WORK/etc/wpa_supplicant.conf" 'psk="correct horse"'
-expectIn "rc script gives netif wlan0 on cywfm0" "$WORK/sysrc.log" "sysrc -q -f $WORK/etc/rc.conf.d/network wlans_cywfm0=wlan0 ifconfig_wlan0=WPA DHCP"
-: > "$WORK/sysrc.log"
+expectEq "rc script gives netif wlan0 on cywfm0" 'wlans_cywfm0="wlan0"
+ifconfig_wlan0="WPA DHCP"' "$(cat "$WORK/etc/rc.conf.d/network")"
+echo 'ifconfig_wlan0="WPA inet 10.0.0.2/24"' > "$WORK/etc/rc.conf.d/network"
+PATH=$BIN:$PATH rpi_wifi_file=$c rpi_wifi_etc=$WORK/etc sh "$WORK/rpi_wifi" start > /dev/null 2>&1
+expectEq "a line set by hand stays, the missing one is added" 'ifconfig_wlan0="WPA inet 10.0.0.2/24"
+wlans_cywfm0="wlan0"' "$(cat "$WORK/etc/rc.conf.d/network")"
+grep -v '^[[:space:]]*#' "$REPO/files/rc.d/rpi_wifi" | grep -q sysrc && check fail "rc script calls sysrc" || check ok "rc script does not need sysrc"
 rm -rf "${WORK:?}/etc"
 out=$(PATH=$BIN:$PATH rpi_wifi_file=$REPO/files/wifi.conf rpi_wifi_etc=$WORK/etc sh "$WORK/rpi_wifi" start 2>&1) && st=0 || st=$?
 expectEq "rc script without an ssid: quiet, status 0" "0 " "$st $out"
-[ ! -e "$WORK/etc" ] && [ ! -s "$WORK/sysrc.log" ] && check ok "rc script without an ssid touches nothing" || check fail "rc script touched files"
+[ ! -e "$WORK/etc" ] && check ok "rc script without an ssid touches nothing" || check fail "rc script touched files"
 expectIn "rc script runs before netif" "$REPO/files/rc.d/rpi_wifi" "# BEFORE: netif"
 expectIn "rc script runs after the modules" "$REPO/files/rc.d/rpi_wifi" "# REQUIRE: FILESYSTEMS rpi_modules"
 expectIn "enabled in the image" "$REPO/files/rc.conf" 'rpi_wifi_enable="YES"'

@@ -11,7 +11,8 @@
 # Sets Wi-Fi up from wifi.conf on the FAT partition (keys ssid, password,
 # country; logic in /usr/local/share/freebsd-rpi/wifi.sh): writes
 # /etc/wpa_supplicant.conf and the wlan0 lines netif reads from
-# /etc/rc.conf.d/network.  Without an ssid in wifi.conf nothing is touched,
+# /etc/rc.conf.d/network (a line already there stays).  Without an ssid in
+# wifi.conf nothing is touched,
 # so Wi-Fi set up by hand stays.
 #
 # rpi_wifi_enable="YES"      run at boot (default in the image)
@@ -34,8 +35,12 @@ rpiWifiStart() {
 	# shellcheck disable=SC2154 # set by load_rc_config
 	wifiWrite "$rpi_wifi_file" "${rpi_wifi_etc}/wpa_supplicant.conf" || return 0
 	mkdir -p "${rpi_wifi_etc}/rc.conf.d"
+	wifiNet=${rpi_wifi_etc}/rc.conf.d/network
+	# A line already there (set by hand) stays; the image has no sysrc.
 	# shellcheck disable=SC2154 # set by load_rc_config
-	sysrc -q -f "${rpi_wifi_etc}/rc.conf.d/network" "wlans_${rpi_wifi_device}=wlan0" "ifconfig_wlan0=WPA DHCP" > /dev/null
+	for wifiLine in "wlans_${rpi_wifi_device}=\"wlan0\"" 'ifconfig_wlan0="WPA DHCP"'; do
+		grep -q "^${wifiLine%%=*}=" "$wifiNet" 2> /dev/null || echo "$wifiLine" >> "$wifiNet"
+	done
 	echo "rpi_wifi: Wi-Fi set up from $rpi_wifi_file"
 }
 

@@ -105,7 +105,7 @@ expectIn "hints for our modules" "$LOG" "kldxref $r/boot/modules"
 
 # liteEtc
 liteEtc "$r"
-for f in etc/rc etc/ttys etc/ntp.conf etc/ssh/sshd_config etc/hosts boot/efi tmp var; do expectFile "etc: $f" "$r/$f"; done
+for f in etc/rc etc/ttys etc/dhclient-enter-hooks etc/ntp.conf etc/ssh/sshd_config etc/hosts boot/efi tmp var; do expectFile "etc: $f" "$r/$f"; done
 expectEq "rc is executable" 555 "$(stat -c %a "$r/etc/rc" 2> /dev/null || stat -f %Lp "$r/etc/rc")"
 
 # liteBoot and sizes
@@ -115,8 +115,22 @@ b=$WORK/efi
 liteBoot "$d" "$r" "$b"
 for f in boot/kernel/kernel boot/lua/loader.lua boot/defaults/loader.conf boot/loader.conf boot/mfsroot.gz rpi-lite/lite.conf; do expectFile "FAT: $f" "$b/$f"; done
 expectEq "mfsroot is the packed root" ufs "$(cat "$b/boot/mfsroot.gz")"
+[ ! -e "$b/boot/mfsroot" ] && check ok "packed root only" || check fail "unpacked root next to the packed one"
+liteRootPack=none liteBoot "$d" "$r" "$WORK/efiRaw"
+expectEq "liteRootPack=none: the root as it is" ufs "$(cat "$WORK/efiRaw/boot/mfsroot")"
+[ ! -e "$WORK/efiRaw/boot/mfsroot.gz" ] && check ok "liteRootPack=none: no gzip copy" || check fail "gzip copy written"
+expectIn "loader asks for the name without .gz" "$b/boot/loader.conf" 'mfsroot_name="/boot/mfsroot"'
 expectIn "loader mounts the memory disk" "$b/boot/loader.conf" 'vfs.root.mountfrom="ufs:/dev/md0"'
 expectIn "settings file names hostName" "$b/rpi-lite/lite.conf" "hostName="
+# liteFirmwareTrim: unused variants removed, the default ones kept.
+for f in start.elf start4.elf start_x.elf start4db.elf fixup.dat fixup4cd.dat; do echo fw > "$b/$f"; done
+echo "arm_64bit=1" > "$b/config.txt"
+liteFirmwareTrim "$b"
+expectEq "firmware trimmed to the default files" "fixup.dat start.elf start4.elf" "$(cd "$b" && echo fixup* start*)"
+echo " start_x=1" >> "$b/config.txt"
+out=$( (liteFirmwareTrim "$b") 2>&1) && st=0 || st=$?
+expectEq "config.txt asking for a variant stops" "1 error: config.txt selects a firmware variant: clear liteFirmwareSkip or change config.txt" "$st $out"
+grep -Eq '^[[:space:]]*(start_x|start_debug|start_file|fixup_file|camera_auto_detect)=|^[[:space:]]*gpu_mem=16$' "$REPO/files/config.txt" && check fail "our config.txt selects a variant" || check ok "our config.txt selects no variant"
 stub "$BIN" du 'case $1 in -sk) printf "%s\t%s\n" "$DUKB" x ;; *) printf "1M\t%s\n" "$3" ;; esac'
 DUKB=1000
 export DUKB
@@ -149,7 +163,9 @@ rc=$REPO/files/lite/rc
 sh -n "$rc" && check ok "rc parses" || check fail "rc syntax"
 for k in hostName wlanDevice modulesAdd modulesSkip sshEnable ntpEnable; do expectIn "rc default $k" "$rc" "$k="; done
 expectIn "rc reads settings from the FAT partition" "$rc" "/boot/efi/rpi-lite"
-expectIn "ttys root shell" "$REPO/files/lite/ttys" '"/rescue/sh"'
+expectIn "ttys root shell" "$REPO/files/lite/ttys" '"/bin/sh"'
+expectIn "dhclient writes resolv.conf itself" "$REPO/files/lite/dhclient-enter-hooks" "resolvconf_enable=NO"
+expectIn "rc starts ntpd only when it is there" "$rc" "command -v ntpd"
 expectIn "sshd keys only" "$REPO/files/lite/sshd_config" "PasswordAuthentication no"
 expectIn "sshd key list on the FAT partition" "$REPO/files/lite/sshd_config" "AuthorizedKeysFile /boot/efi/rpi-lite/authorized_keys"
 
@@ -189,6 +205,7 @@ DONOR=$d
 export DONOR
 stub "$BIN" pkg 'while [ "$1" != -r ]; do shift; done; mkdir -p "$2"; cp -R "$DONOR"/. "$2"/'
 stub "$BIN" mkimg 'for a; do o=$a; done; echo img > "$o"'
+stub "$BIN" makefs 'eval "o=\${$(($# - 1))}"; echo fs > "$o"'
 stub "$BIN" sha256 'echo "sum $2"'
 stub "$BIN" xz 'for a; do f=$a; done; echo packed > "$f.xz"'
 stub "$BIN" du 'echo "1K x"'
@@ -200,4 +217,22 @@ expectFile "lite download copy" "$WORK/o3/freebsd-rpi-lite-15.1-4.img.xz"
 expectEq "lite image checksum" "sum freebsd-rpi-lite-15.1-4.img" "$(cat "$WORK/o3/freebsd-rpi-lite-15.1-4.img.sha256")"
 expectFile "FAT has the kernel" "$WORK/w3/lite-15.1/efi/boot/kernel/kernel"
 case $out in *"licence check of the staged files"*"sizes"*"download:"*) check ok "build-lite steps in order, sizes reported" ;; *) check fail "steps: $out" ;; esac
+expectFile "lite root has /rescue" "$WORK/w3/lite-15.1/root/rescue/rescue"
+expectFile "lite root is packed" "$WORK/w3/lite-15.1/efi/boot/mfsroot.gz"
+
+# micro variant: no /rescue, the programs of microBins, the root not packed.
+for f in $microBins; do mkdir -p "$d/$(dirname "$f")"; echo "$f" > "$d/$f"; done
+out=$(CACHE=$w/c3 WORK=$w/w3 OUT=$w/o3 sh "$REPO/scripts/build-lite.sh" 15.1 5 micro 2>&1) && st=0 || st=$?
+expectEq "build-lite micro runs" 0 "$st"
+expectFile "micro image" "$WORK/o3/freebsd-rpi-micro-15.1-5.img"
+expectFile "micro download copy" "$WORK/o3/freebsd-rpi-micro-15.1-5.img.xz"
+m=$WORK/w3/micro-15.1
+[ ! -e "$m/root/rescue" ] && check ok "micro root has no /rescue" || check fail "micro root has /rescue"
+for f in sbin/init bin/sh sbin/mount_msdosfs sbin/dhclient usr/sbin/sshd usr/libexec/sshd-session usr/sbin/wpa_supplicant; do expectFile "micro root: $f" "$m/root/$f"; done
+[ ! -e "$m/root/usr/sbin/ntpd" ] && check ok "micro root has no ntpd" || check fail "micro root has ntpd"
+expectFile "micro root is not packed" "$m/efi/boot/mfsroot"
+[ ! -e "$m/efi/boot/mfsroot.gz" ] && check ok "micro: no mfsroot.gz" || check fail "micro: mfsroot.gz"
+case " $microPackages " in *" FreeBSD-rescue "* | *" FreeBSD-ntp "*) check fail "microPackages name rescue or ntp" ;; *) check ok "microPackages without rescue and ntp" ;; esac
+out=$(CACHE=$w/c3 WORK=$w/w3 OUT=$w/o3 sh "$REPO/scripts/build-lite.sh" 15.1 5 nano 2>&1) && st=0 || st=$?
+expectEq "unknown variant stops" "1 error: unknown variant: nano (lite or micro)" "$st $out"
 finish

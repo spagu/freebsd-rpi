@@ -16,7 +16,7 @@ Tags: **[M]** measured on a board, **[S]** read in the FreeBSD source tree of th
 ## Goals
 
 - One image for all supported boards. No per-board image.
-- Minimal: base system without debug files, tests, lib32 or documentation; the first build gave 566 MB written [M], download as `.img.xz`. The lite variant is 71 MiB written [M] (below).
+- Minimal: base system without debug files, tests, lib32 or documentation; the first build gave 566 MB written [M], download as `.img.xz`. The lite variant is 51 MiB written [M] (below).
 - The drivers of the freebsd-rpi-* repositories installed as modules, loaded for the board found at boot.
 - The image file and its SHA-256 published as a release download.
 
@@ -91,7 +91,7 @@ The image gets `dtoverlay=dwc2,dr_mode=peripheral` in `[pi02]` of `config.txt` (
 
 ## Build
 
-Two images are built. The **full image** (`make image`) is the stock-like FreeBSD root on the card with pkg and base upgrades. The **lite image** (`make image-lite`, `make vm-image-lite`) is 71 MiB written, 26 MiB as `.img.xz` **[M]**, not yet booted on a board **[U]**: the GENERIC kernel, `/rescue` plus sshd, wpa_supplicant and ntpd, our drivers and firmware, in a compressed memory root loaded from the FAT partition; settings (`lite.conf`, Wi-Fi, ssh keys) are plain files on the FAT partition. It has no pkg, no man pages, no compiler and no Bluetooth firmware, nothing written on the board survives a reboot, and it is updated by replacing the image or the kernel and root files on the FAT partition. Details and what is unverified: [docs/BUILD.md](docs/BUILD.md#lite-image).
+Two images are built. The **full image** (`make image`) is the stock-like FreeBSD root on the card with pkg and base upgrades. The **lite image** (`make image-lite`, `make vm-image-lite`) is 51 MiB written, 24 MiB as `.img.xz` **[M]**, not yet booted on a board **[U]**: the GENERIC kernel, `/rescue` plus sshd, wpa_supplicant and ntpd, our drivers and firmware, in a compressed memory root loaded from the FAT partition; settings (`lite.conf`, Wi-Fi, ssh keys) are plain files on the FAT partition. It has no pkg, no man pages, no compiler and no Bluetooth firmware, nothing written on the board survives a reboot, and it is updated by replacing the image or the kernel and root files on the FAT partition. Details and what is unverified: [docs/BUILD.md](docs/BUILD.md#lite-image).
 
 No image has been built to the end yet **[U]**: the first `make vm-image` run was stopped after the VM booted and the build started. Full instructions, the source of every part and the hosts needed: [docs/BUILD.md](docs/BUILD.md).
 

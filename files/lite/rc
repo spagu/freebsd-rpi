@@ -63,5 +63,8 @@ if [ "$sshEnable" = YES ]; then
 	chmod 600 /var/ssh/ssh_host_ed25519_key
 	/usr/sbin/sshd
 fi
-[ "$ntpEnable" != YES ] || ntpd -g -c /etc/ntp.conf -p /var/run/ntpd.pid
+# The micro image has no ntpd.
+if [ "$ntpEnable" = YES ] && command -v ntpd > /dev/null 2>&1; then
+	ntpd -g -c /etc/ntp.conf -p /var/run/ntpd.pid
+fi
 echo "rc: lite image up, $(hostname)"

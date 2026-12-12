@@ -155,6 +155,9 @@ case $out in *"the repository did not arrive in the VM"*) check ok "copy failure
 : > "$LOG"
 run build 15.1 2 lite
 expectIn "lite kind passed to the guest" "$LOG" "guest.sh 15.1 2 lite"
+: > "$LOG"
+run build 15.1 2 micro
+expectIn "micro kind passed to the guest" "$LOG" "guest.sh 15.1 2 micro"
 # packages kind: the signing key goes in for this step only and is removed after.
 echo key > "$WORK/pkg.key"
 : > "$LOG"
@@ -221,6 +224,9 @@ expectEq "guest.sh needs two arguments" 1 "$st"
 : > "$LOG"
 sh "$S/guest.sh" 15.1 3 lite > /dev/null 2>&1
 expectIn "guest.sh lite step" "$LOG" "make image-lite RELEASE=15.1 BUILD=3 CACHE=/root/cache WORK=/root/work OUT=/root/out"
+: > "$LOG"
+sh "$S/guest.sh" 15.1 3 micro > /dev/null 2>&1
+expectIn "guest.sh micro step" "$LOG" "make image-micro RELEASE=15.1 BUILD=3 CACHE=/root/cache WORK=/root/work OUT=/root/out"
 out=$(sh "$S/guest.sh" 15.1 3 huge 2>&1) && st=0 || st=$?
 expectEq "guest.sh refuses an unknown kind" 1 "$st"
 

@@ -7,7 +7,7 @@
 # under qemu, copies the repository in, runs the build as root in the guest
 # and copies out/ back.
 #
-#   vmctl.sh build RELEASE [N] [lite]  whole pipeline: fetch, modules, image (lite: the lite image)
+#   vmctl.sh build RELEASE [N] [lite|micro]  whole pipeline: fetch, modules, image (lite, micro: that image)
 #   vmctl.sh shell [COMMAND...]   root shell (or one command) in the VM
 #
 # Runs in the container (docker mode) or directly on the host (native mode,
@@ -123,7 +123,7 @@ vmKeyIn() {
 }
 vmKeyOut() { vmSsh 'rm -f /root/pkg-signing.key' || true; }
 
-# vmBuild RELEASE N KIND: (KIND full, lite or packages) run guest.sh in the VM, then copy /root/out to /out.
+# vmBuild RELEASE N KIND: (KIND full, lite, micro or packages) run guest.sh in the VM, then copy /root/out to /out.
 vmBuild() {
 	vmStart
 	vmWaitSsh
@@ -141,7 +141,7 @@ vmBuild() {
 
 case ${1:-} in
 build)
-	[ $# -ge 2 ] && [ $# -le 4 ] || die "usage: build RELEASE [N] [lite|packages]"
+	[ $# -ge 2 ] && [ $# -le 4 ] || die "usage: build RELEASE [N] [lite|micro|packages]"
 	vmBuild "$2" "${3:-1}" "${4:-full}"
 	;;
 shell)
@@ -150,5 +150,5 @@ shell)
 	vmWaitSsh
 	vmSsh -t "$@"
 	;;
-*) die "usage: vmctl.sh build RELEASE [N] [lite|packages] | shell [COMMAND...]" ;;
+*) die "usage: vmctl.sh build RELEASE [N] [lite|micro|packages] | shell [COMMAND...]" ;;
 esac

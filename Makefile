@@ -7,6 +7,7 @@
 #   make image USB_DEVICE=serial Zero 2 W USB device mode (serial|net|serialnet)
 #   make image-lite RELEASE=15.1 out/freebsd-rpi-lite-15.1-1.img (FreeBSD, root)
 #   make vm-image-lite RELEASE=15.1 lite build in the FreeBSD VM
+#   make image-micro, vm-image-micro the micro image: lite without /rescue and ntpd, smallest download
 #   make vm-image RELEASE=15.1   whole build in a FreeBSD VM (docker on Linux, native qemu on macOS arm64)
 #   make vm-shell                root shell in that VM (VM_CMD=... runs one command)
 #   make vm-clean                delete the VM disk and its cache (./vm)
@@ -26,7 +27,7 @@ USB_DEVICE ?= off
 SCRIPTS = scripts/*.sh scripts/lib/*.sh scripts/vm/*.sh tests/run.sh tests/sh/*.sh files/rpi_boards.sh files/rc.d/rpi_modules files/lite/rc files/freebsd-rpi-update
 
 help:
-	@sed -n '3,21p' Makefile | sed 's/^# *//'
+	@sed -n '3,22p' Makefile | sed 's/^# *//'
 
 fetch:
 	sh scripts/fetch.sh $(RELEASE)
@@ -46,6 +47,9 @@ image:
 image-lite:
 	sh scripts/build-lite.sh $(RELEASE) $(BUILD)
 
+image-micro:
+	sh scripts/build-lite.sh $(RELEASE) $(BUILD) micro
+
 all: fetch modules image
 
 vm-image:
@@ -53,6 +57,9 @@ vm-image:
 
 vm-image-lite:
 	sh scripts/vm/vm.sh build $(RELEASE) $(BUILD) lite
+
+vm-image-micro:
+	sh scripts/vm/vm.sh build $(RELEASE) $(BUILD) micro
 
 vm-packages:
 	sh scripts/vm/vm.sh build $(RELEASE) $(BUILD) packages
@@ -89,4 +96,4 @@ distclean: clean
 vm-clean:
 	rm -rf vm
 
-.PHONY: help fetch modules packages repo ports publish release-images vm-packages image image-lite vm-image vm-image-lite vm-shell vm-clean all licences test lint clean distclean
+.PHONY: help fetch modules packages repo ports publish release-images vm-packages image image-lite image-micro vm-image vm-image-lite vm-image-micro vm-shell vm-clean all licences test lint clean distclean

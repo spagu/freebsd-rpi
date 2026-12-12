@@ -7,7 +7,7 @@
 # scripts/vm/Dockerfile and runs vmctl.sh in it; on macOS with Apple silicon
 # it runs vmctl.sh directly, so qemu gets HVF (see vmhost.sh).
 #
-#   scripts/vm/vm.sh build RELEASE [N] [lite]   image (lite: the lite one) into ./out
+#   scripts/vm/vm.sh build RELEASE [N] [lite|micro]   image (lite, micro: that one) into ./out
 #   scripts/vm/vm.sh build RELEASE N packages   driver packages and signed repository
 #                                       (out/pkg-repo-aarch64.tar.gz); the key is the
 #                                       file PKG_SIGNING_KEY_FILE

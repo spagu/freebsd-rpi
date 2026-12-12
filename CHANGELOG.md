@@ -16,6 +16,7 @@ All notable changes. Format: [Keep a Changelog](https://keepachangelog.com/en/1.
 - `make vm-packages RELEASE=15.1` builds and signs the Pi packages in the VM; the key (`~/.config/freebsd-rpi/pkg-signing.key` or `PKG_SIGNING_KEY_FILE`) is copied into the VM for that step only.
 - `driverRepos` pins `freebsd-rpi-bt`, `-audio` and `-fan` to full commit ids and `freebsd-rpi-soc` to `v0.1.0` (with SHA-256); `freebsd-rpi-rp1` moves from `v0.1.0` to `v0.2.0`, the release its port pins. `build-modules.sh` shares `kernelSources` (`scripts/lib/kernsrc.sh`) with `build-packages.sh` and no longer writes `modules.map` and `versions`.
 - `packages.yml` of `spagu/freebsd-raspberry` is removed (separate commit there); the secret `PKG_SIGNING_KEY` there is no longer used.
+- Lite image: the firmware variants `config.txt` does not ask for (`liteFirmwareSkip`: `_x`, `_db`, `_cd` of `start*.elf` and `fixup*.dat`) are left out by `liteFirmwareTrim`, which stops the build when `config.txt` selects one. Measured on the second build: 51 MiB `.img` (was 71), 24 MiB `.img.xz` (was 26).
 - Lite image: first build measured for 15.1, 71 MiB `.img` and 26 MiB `.img.xz` (README, docs/BUILD.md); above the 10 to 20 MB goal and not yet booted on a board.
 
 ### Removed

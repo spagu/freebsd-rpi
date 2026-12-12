@@ -1,2 +1,2 @@
 # Root shell on the console and the serial port; no getty or login in the lite image.
-console	"/rescue/sh"	vt100	on	secure
+console	"/bin/sh"	vt100	on	secure

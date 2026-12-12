@@ -6,14 +6,14 @@
 # Runs as root inside the FreeBSD VM: the build steps with the cache kept in
 # /root/cache (it survives between runs, on the VM disk).
 #
-#   guest.sh RELEASE N [lite|packages]
-#       lite: the lite image instead of the full one; packages: the driver
+#   guest.sh RELEASE N [lite|micro|packages]
+#       lite, micro: that image instead of the full one; packages: the driver
 #       packages from the ports overlay and the signed repository (key in
 #       /root/pkg-signing.key, put there by vmctl.sh for this step only)
 set -eu
-[ $# -ge 2 ] && [ $# -le 3 ] || { echo "usage: $0 RELEASE N [lite|packages]" >&2; exit 1; }
+[ $# -ge 2 ] && [ $# -le 3 ] || { echo "usage: $0 RELEASE N [lite|micro|packages]" >&2; exit 1; }
 kind=${3:-full}
-case $kind in full | lite | packages) ;; *) echo "usage: $0 RELEASE N [lite|packages]" >&2; exit 1 ;; esac
+case $kind in full | lite | micro | packages) ;; *) echo "usage: $0 RELEASE N [lite|micro|packages]" >&2; exit 1 ;; esac
 cd "$(dirname "$0")/../.."
 export CACHE=/root/cache WORK=/root/work OUT=/root/out
 if [ "$kind" = packages ]; then
@@ -23,7 +23,7 @@ if [ "$kind" = packages ]; then
 	SIGNING_KEY=/root/pkg-signing.key make repo RELEASE="$1"
 	exit 0
 fi
-case $kind in full) target=image ;; lite) target=image-lite ;; esac
+case $kind in full) target=image ;; *) target=image-$kind ;; esac
 make fetch RELEASE="$1"
 make modules RELEASE="$1"
 make "$target" RELEASE="$1" BUILD="$2"

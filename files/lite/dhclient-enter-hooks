@@ -1,0 +1,8 @@
+# SPDX-License-Identifier: BSD-2-Clause
+#
+# Copyright (c) 2026 The freebsd-rpi authors
+#
+# Read by /sbin/dhclient-script of the lite and micro images.  There is no
+# /sbin/resolvconf in the memory root, so the script writes the name servers
+# of the lease into /etc/resolv.conf itself.
+resolvconf_enable=NO

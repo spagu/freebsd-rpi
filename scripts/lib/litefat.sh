@@ -11,8 +11,10 @@
 # shellcheck disable=SC2034,SC2154
 
 # liteBoot DONOR ROOT BOOT: the loader's files (kernel, lua scripts, defaults,
-# loader.conf), the compressed memory root and the settings templates on the
-# FAT partition BOOT (stageBoot already put firmware and loader there).
+# loader.conf), the memory root and the settings templates on the FAT
+# partition BOOT (stageBoot already put firmware and loader there).  The root
+# is boot/mfsroot.gz, or boot/mfsroot as it is when liteRootPack is none; the
+# loader finds either under the name /boot/mfsroot.
 liteBoot() {
 	mkdir -p "$3/boot/kernel" "$3/rpi-lite"
 	cp "$1/boot/kernel/kernel" "$3/boot/kernel/kernel"
@@ -20,7 +22,22 @@ liteBoot() {
 	cp -R "$1/boot/lua" "$1/boot/defaults" "$3/boot/"
 	install -m 0644 "$repo/files/lite/loader.conf" "$3/boot/loader.conf"
 	install -m 0644 "$repo/files/lite/lite.conf" "$3/rpi-lite/lite.conf"
-	gzip -9 -c "$2.ufs" > "$3/boot/mfsroot.gz"
+	if [ "${liteRootPack:-gzip}" = none ]; then
+		cp "$2.ufs" "$3/boot/mfsroot"
+	else
+		gzip -9 -c "$2.ufs" > "$3/boot/mfsroot.gz"
+	fi
+}
+
+# liteFirmwareTrim BOOT: remove the firmware variants of liteFirmwareSkip
+# from the FAT partition BOOT; stops when config.txt asks for one of them.
+liteFirmwareTrim() {
+	if grep -Eq '^[[:space:]]*(start_x|start_debug|start_file|fixup_file|camera_auto_detect)=|^[[:space:]]*gpu_mem=16$' "$1/config.txt"; then
+		die "config.txt selects a firmware variant: clear liteFirmwareSkip or change config.txt"
+	fi
+	for tName in $liteFirmwareSkip; do
+		rm -f "$1/$tName"
+	done
 }
 
 # liteFatMb BOOT: size of the FAT file system in MB: the files plus 15% and
@@ -56,7 +73,7 @@ liteSize() {
 liteReport() {
 	say "sizes (kernel, rescue, libraries, modules, memory root)"
 	liteSize "$2/boot/kernel/kernel" "$1/rescue/rescue" "$1/lib" "$1/usr" "$1/boot/kernel" \
-	    "$1/boot/modules" "$1/boot/firmware" "$2/boot/mfsroot.gz" "$2" "$1.ufs"
+	    "$1/boot/modules" "$1/boot/firmware" "$2/boot/mfsroot.gz" "$2/boot/mfsroot" "$2" "$1.ufs"
 	say "kernel modules available in the scratch root, by size"
 	find "$3/boot/kernel" -name "*.ko" -exec ls -S {} + 2> /dev/null | head -20 || true
 }

@@ -97,11 +97,12 @@ liteDrivers() {
 	kldxref "$1/boot/modules"
 }
 
-# liteEtc ROOT: rc, ttys, sshd and ntpd settings, mount points, hosts.
+# liteEtc ROOT: rc, ttys, the dhclient hook, sshd and ntpd settings, mount points, hosts.
 liteEtc() {
 	mkdir -p "$1/etc/ssh" "$1/boot/efi" "$1/var" "$1/tmp" "$1/dev" "$1/usr/local/sbin"
 	install -m 0555 "$repo/files/lite/rc" "$1/etc/rc"
 	install -m 0444 "$repo/files/lite/ttys" "$1/etc/ttys"
+	install -m 0444 "$repo/files/lite/dhclient-enter-hooks" "$1/etc/dhclient-enter-hooks"
 	install -m 0444 "$repo/files/lite/ntp.conf" "$1/etc/ntp.conf"
 	install -m 0444 "$repo/files/lite/sshd_config" "$1/etc/ssh/sshd_config"
 	echo "127.0.0.1 localhost" > "$1/etc/hosts"

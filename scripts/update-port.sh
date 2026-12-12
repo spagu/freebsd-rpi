@@ -18,6 +18,7 @@
 set -eu
 here=$(cd "$(dirname "$0")" && pwd)
 . "$here/lib/common.sh"
+. "$here/lib/pkgports.sh"
 
 dir=.
 port=
@@ -51,7 +52,8 @@ project=$(sed -n 's/^GH_PROJECT=[[:space:]]*//p' "$mk")
 account=$(sed -n 's/^GH_ACCOUNT=[[:space:]]*//p' "$mk")
 [ -n "$project" ] && [ -n "$account" ] || die "$mk has no GH_ACCOUNT and GH_PROJECT"
 
-name=$account-$project-${ref}_GH0.tar.gz
+# DISTVERSIONPREFIX is dropped below, so DISTVERSIONFULL is the version.
+name=$(ghDistfile "$account" "$project" "$version" "$ref")
 tmp=$(mktemp -d)
 trap 'rm -rf "$tmp"' EXIT
 url="https://codeload.github.com/$account/$project/tar.gz/$ref?dummy=/"

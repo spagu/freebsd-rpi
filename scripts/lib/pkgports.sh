@@ -43,6 +43,29 @@ portPlace() {
 	cp -R "$1/$2" "$ppDest"
 }
 
+# ghDistfile ACCOUNT PROJECT DISTVERSIONFULL TAG: the distfile name USE_GITHUB
+# gives (Mk/bsd.sites.mk of the ports tree): ACCOUNT-PROJECT-TAG_GH0.tar.gz when
+# TAG equals DISTVERSIONFULL, else ACCOUNT-PROJECT-DISTVERSIONFULL-TAG_GH0.tar.gz
+# (a tag v1.2.0 with DISTVERSION 1.2.0, or a commit id). Slashes become dashes.
+ghDistfile() {
+	gdTag=$(echo "$4" | tr / -)
+	if [ "$4" = "$3" ]; then
+		echo "$1-$2-${gdTag}_GH0.tar.gz"
+	else
+		echo "$1-$2-$3-${gdTag}_GH0.tar.gz"
+	fi
+}
+
+# portDistfile PORTDIR: ghDistfile for the port's Makefile (GH_ACCOUNT, default
+# spagu; GH_PROJECT; DISTVERSIONPREFIX, DISTVERSION, DISTVERSIONSUFFIX; GH_TAGNAME,
+# default DISTVERSIONFULL as in the framework).
+portDistfile() {
+	pdAccount=$(portVar "$1" GH_ACCOUNT)
+	pdFull=$(portVar "$1" DISTVERSIONPREFIX)$(portVar "$1" DISTVERSION)$(portVar "$1" DISTVERSIONSUFFIX)
+	pdTag=$(portVar "$1" GH_TAGNAME)
+	ghDistfile "${pdAccount:-spagu}" "$(portVar "$1" GH_PROJECT)" "$pdFull" "${pdTag:-$pdFull}"
+}
+
 # portVar PORTDIR NAME: the value of NAME = ... in the port's Makefile.
 portVar() {
 	sed -n "s/^$2=[[:space:]]*\\([^[:space:]]*\\).*/\\1/p" "$1/Makefile" | head -n 1

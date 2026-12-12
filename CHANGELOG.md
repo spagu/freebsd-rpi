@@ -6,6 +6,10 @@ All notable changes. Format: [Keep a Changelog](https://keepachangelog.com/en/1.
 
 ### Fixed
 
+- `update-port.sh`, `check-ports.sh`: the `distinfo` name is the one `Mk/bsd.sites.mk` gives (`ghDistfile`, `portDistfile` in `lib/pkgports.sh`): `ACCOUNT-PROJECT-DISTVERSIONFULL-TAG_GH0.tar.gz` when `GH_TAGNAME` differs from `DISTVERSIONFULL` (every tag `vX.Y.Z` with `DISTVERSION` X.Y.Z, every commit id), else `ACCOUNT-PROJECT-TAG_GH0.tar.gz`. The ports of wifi, bt, audio, soc, rp1 and intel_rapl had the short name and failed `make package` on the 2026Q4 tree; their `ports` branches are fixed and `ports.conf` points at the new commits.
+- `build-packages.sh`: passes an existing `PACKAGES` directory; `bsd.port.mk` copies a package to `PKGREPOSITORY` only when `PACKAGES` exists, so no package reached `out/packages/`.
+- Ports of freebsd-rpi-bt and freebsd-rpi-audio: `MAKE_JOBS_UNSAFE`, their top Makefiles change directory twice in one recipe, which fails under `make -j` (proper fix in the backlog).
+- First package run: `make vm-packages RELEASE=15.1` built the five Pi packages and the signed `FreeBSD:15:aarch64/kmods_1` repository.
 - `tests/sh/test_pkgbuild.sh` left an empty `FreeBSD-base/` directory in the repository: its `pkg` stub made a directory for `-r FreeBSD-base` (the repository name) as well as for `-r ROOT`.
 - `make vm-packages`: the VM image (BASIC-CLOUDINIT) has no `git`, so `build-packages.sh` stopped at once with `missing command: git`; `scripts/vm/guest.sh` installs `git` with `pkg` before the packages step.
 

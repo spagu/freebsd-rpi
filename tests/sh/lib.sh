@@ -69,8 +69,8 @@ portsFixture() {
 	mkArchive() {
 		d=$WORK/src/$1-$2/ports/$3
 		mkdir -p "$d"
-		printf 'PORTNAME=\t%s\nGH_PROJECT=\t%s\nGH_TAGNAME=\t%s\n' "$3" "$1" "$4" > "$d/Makefile"
-		printf 'SHA256 (spagu-%s-%s_GH0.tar.gz) = x\nSIZE (spagu-%s-%s_GH0.tar.gz) = 1\n' "$1" "$4" "$1" "$4" > "$d/distinfo"
+		printf 'PORTNAME=\t%s\nDISTVERSION=\t1.0.0\nGH_PROJECT=\t%s\nGH_TAGNAME=\t%s\n' "$3" "$1" "$4" > "$d/Makefile"
+		printf 'SHA256 (spagu-%s-1.0.0-%s_GH0.tar.gz) = x\nSIZE (spagu-%s-1.0.0-%s_GH0.tar.gz) = 1\n' "$1" "$4" "$1" "$4" > "$d/distinfo"
 		printf '/%%%%KMODDIR%%%%/%s.ko\n' "$1" > "$d/pkg-plist"
 		tar -czf "$WORK/serve/$2" -C "$WORK/src" "$1-$2"
 	}

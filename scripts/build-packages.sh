@@ -34,7 +34,8 @@ work=${WORK:-./work}/pkg-$1
 out=${OUT:-./out}/packages/$1
 overlay=$work/overlay
 rm -rf "${work:?}" "$out"
-mkdir -p "$work" "$out" "$dir"
+# bsd.port.mk copies a package to PKGREPOSITORY only when PACKAGES exists.
+mkdir -p "$work/packages" "$out" "$dir"
 
 # The ports tree of the release's quarterly branch, cloned once into the cache.
 portsTree=${PORTS_DIR:-$dir/ports-$portsBranch}
@@ -56,7 +57,7 @@ portRows "$PKG_ARCH" | while read -r bpRepo _ bpPath bpCat _; do
 	bpDir=$overlay/$bpCat/$(basename "$bpPath")
 	say "package $bpCat/$(basename "$bpPath") ($bpRepo)"
 	make -C "$bpDir" PORTSDIR="$portsTree" SRC_BASE="$ksBase" BATCH=yes \
-	    DISTDIR="$dir/distfiles" WRKDIRPREFIX="$work/wrk" PKGREPOSITORY="$out" package ||
+	    DISTDIR="$dir/distfiles" WRKDIRPREFIX="$work/wrk" PACKAGES="$work/packages" PKGREPOSITORY="$out" package ||
 	    die "building $bpCat/$(basename "$bpPath") failed"
 done
 ls "$out"/*.pkg > /dev/null 2>&1 || die "no package built for $PKG_ARCH"

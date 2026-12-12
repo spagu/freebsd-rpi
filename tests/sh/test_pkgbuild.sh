@@ -44,6 +44,7 @@ expectIn "port built with make package" "$LOG" "a-kmod PORTSDIR=$WORK/cache/15.1
 expectIn "overlay given as OVERLAYS" "$LOG" "OVERLAYS=$WORK/w/pkg-15.1/overlay"
 expectIn "kernel sources as SRC_BASE" "$LOG" "SRC_BASE=$WORK/cache/15.1/src/usr/src"
 expectIn "packages collected in out" "$LOG" "PKGREPOSITORY=$WORK/out/packages/15.1 package"
+expectIn "PACKAGES names an existing directory (else no copy to PKGREPOSITORY)" "$LOG" "PACKAGES=$WORK/w/pkg-15.1/packages PKGREPOSITORY"
 expectFile "package in out" "$WORK/out/packages/15.1/a-kmod-1.pkg"
 expectFile "overlay kept for publishing" "$WORK/out/ports/net/a-kmod/Makefile"
 expectFile "all ports in the published overlay" "$WORK/out/ports/audio/b-kmod/Makefile"

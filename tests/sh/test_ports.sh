@@ -102,8 +102,8 @@ expectIn "version rewritten" "$mk" "DISTVERSION=	1.1.0"
 expectIn "tag rewritten" "$mk" "GH_TAGNAME=	v1.1.0"
 grep -q DISTVERSIONPREFIX "$mk" && check fail "DISTVERSIONPREFIX kept" || check ok "DISTVERSIONPREFIX dropped"
 want=$(sha256Of "$WORK/serve/v1.1.0")
-expectIn "distinfo sha256" "$WORK/drv/ports/p1/distinfo" "SHA256 (spagu-drv-v1.1.0_GH0.tar.gz) = $want"
-expectIn "distinfo size" "$WORK/drv/ports/p1/distinfo" "SIZE (spagu-drv-v1.1.0_GH0.tar.gz) = $(wc -c < "$WORK/serve/v1.1.0" | tr -d ' ')"
+expectIn "distinfo sha256 (name with version and tag, as bsd.sites.mk)" "$WORK/drv/ports/p1/distinfo" "SHA256 (spagu-drv-1.1.0-v1.1.0_GH0.tar.gz) = $want"
+expectIn "distinfo size" "$WORK/drv/ports/p1/distinfo" "SIZE (spagu-drv-1.1.0-v1.1.0_GH0.tar.gz) = $(wc -c < "$WORK/serve/v1.1.0" | tr -d ' ')"
 case $out in *"ports.conf:"*"ports/p1"*) check ok "prints the ports.conf line" ;; *) check fail "no line: $out" ;; esac
 case $out in *"components.conf: drv v1.1.0 $want"*) check ok "prints the components.conf sum" ;; *) check fail "no sum: $out" ;; esac
 run "$S/update-port.sh" -C "$WORK/drv" $c1 0.2.0
@@ -128,4 +128,21 @@ expectEq "bad option" 1 "$status"
 printf 'PORTNAME=\tp\n' > "$WORK/drv/ports/p1/Makefile"
 run "$S/update-port.sh" -C "$WORK/drv" v1.1.0
 expectEq "a Makefile without GH_PROJECT" 1 "$status"
+
+# ghDistfile and portDistfile: the names of Mk/bsd.sites.mk.
+# shellcheck source=../../scripts/lib/common.sh
+. "$S/lib/common.sh"
+# shellcheck source=../../scripts/lib/pkgports.sh
+. "$S/lib/pkgports.sh"
+expectEq "tag equal to DISTVERSIONFULL" "spagu-drv-v1.0.0_GH0.tar.gz" "$(ghDistfile spagu drv v1.0.0 v1.0.0)"
+expectEq "tag with v and bare version" "spagu-drv-1.0.0-v1.0.0_GH0.tar.gz" "$(ghDistfile spagu drv 1.0.0 v1.0.0)"
+expectEq "commit id" "spagu-drv-0.1-$c1""_GH0.tar.gz" "$(ghDistfile spagu drv 0.1 "$c1")"
+expectEq "slash in the tag" "spagu-drv-1.0-rel-1.0_GH0.tar.gz" "$(ghDistfile spagu drv 1.0 rel/1.0)"
+mkdir -p "$WORK/pd"
+printf 'DISTVERSIONPREFIX=\tv\nDISTVERSION=\t2.0\nGH_ACCOUNT=\tother\nGH_PROJECT=\tx\nGH_TAGNAME=\tv2.0\n' > "$WORK/pd/Makefile"
+expectEq "portDistfile with prefix and account" "other-x-v2.0_GH0.tar.gz" "$(portDistfile "$WORK/pd")"
+printf 'DISTVERSION=\t2.0\nDISTVERSIONSUFFIX=\t-b\nGH_PROJECT=\tx\nGH_TAGNAME=\tv2.0\n' > "$WORK/pd/Makefile"
+expectEq "portDistfile default account, suffix" "spagu-x-2.0-b-v2.0_GH0.tar.gz" "$(portDistfile "$WORK/pd")"
+printf 'DISTVERSIONPREFIX=\tv\nDISTVERSION=\t0.69.3\nGH_PROJECT=\tx\n' > "$WORK/pd/Makefile"
+expectEq "portDistfile without GH_TAGNAME: the version is the tag" "spagu-x-v0.69.3_GH0.tar.gz" "$(portDistfile "$WORK/pd")"
 finish

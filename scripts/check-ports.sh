@@ -30,9 +30,10 @@ problem() { echo "check-ports: $*" | tee -a "$problems" >&2; }
 checkPort() {
 	cpTag=$(portVar "$3" GH_TAGNAME)
 	[ "$cpTag" = "$2" ] || problem "$1: GH_TAGNAME is '$cpTag', components.conf says '$2'"
+	cpFile=$(portDistfile "$3")
 	for cpKey in SHA256 SIZE; do
-		grep -q "^$cpKey (spagu-$1-${cpTag}_GH0.tar.gz) = " "$3/distinfo" 2> /dev/null ||
-		    problem "$1: distinfo has no $cpKey of spagu-$1-${cpTag}_GH0.tar.gz"
+		grep -qF "$cpKey ($cpFile) = " "$3/distinfo" 2> /dev/null ||
+		    problem "$1: distinfo has no $cpKey of $cpFile"
 	done
 	for cpSkip in $driverSkip; do
 		! grep -q "/$cpSkip.ko" "$3/pkg-plist" 2> /dev/null || problem "$1: plist has skipped module $cpSkip"

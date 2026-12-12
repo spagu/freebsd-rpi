@@ -13,7 +13,7 @@
 # of every ABI below SITE listed in place of @PACKAGES@.
 writeIndex() {
 	wiList=$(mktemp)
-	(cd "$1" && find . -path '*/All/*.pkg' | sed 's|^\./||' | sort | sed 's|.*|<li><code>&</code></li>|') > "$wiList"
+	(cd "$1" && find . -path '*/All/*.pkg' ! -name '._*' | sed 's|^\./||' | sort | sed 's|.*|<li><code>&</code></li>|') > "$wiList"
 	sed -e "/@PACKAGES@/{" -e "r $wiList" -e d -e "}" "$repo/files/pages/index.html" > "$1/index.html"
 	rm -f "$wiList"
 }

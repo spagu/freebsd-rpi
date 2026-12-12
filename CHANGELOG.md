@@ -11,6 +11,7 @@ All notable changes. Format: [Keep a Changelog](https://keepachangelog.com/en/1.
 
 ### Fixed
 
+- No macOS AppleDouble files in the published repository: `pkg-repo.tar.gz` of `pkg-20261212`, packed on macOS, held 62 `._*` files (next to every package, `meta.conf` and the ports, also inside `freebsd-rpi-ports.tar.gz`), and the index listed them. `lib/common.sh` exports `COPYFILE_DISABLE=1` for every tar the scripts run, and `writeIndex` skips `._*` names. The live archive was cleaned and uploaded again; packages and signatures unchanged.
 - `tests/sh/test_vm.sh`: the guest.sh checks failed on Linux hosts: `rm -f /root/out/...` from guest.sh got "Permission denied" because a user cannot read `/root` there (on macOS `/root` does not exist, so it passed). `rm` is stubbed for those checks.
 - `make vm-image*` copied the images of every earlier build out of the VM again (a superseded image came back into `out/` and went to the release with `make release-images`); `guest.sh` now removes the old images in the VM before it builds.
 - `rpi_wifi` called `sysrc`, which the image does not have (found by booting the full image in qemu); the `wlan0` lines are now added with plain sh, and a line set by hand stays.

@@ -12,6 +12,7 @@ NAME=common
 mktmp
 . "$REPO/scripts/lib/common.sh"
 . "$REPO/scripts/lib/release.sh"
+expectEq "COPYFILE_DISABLE exported (no ._ files from macOS tar)" 1 "$(sh -c 'echo "${COPYFILE_DISABLE:-}"')"
 BIN=$WORK/bin
 PATH=$BIN:$PATH
 

@@ -100,6 +100,13 @@ site=$WORK/out/site-merged
 tar -tzf "$site/freebsd-rpi-ports.tar.gz" | grep -q '^ports/net/freebsd-rpi-wifi-kmod/Makefile$' && check ok "ports tarball content" || check fail "ports tarball content"
 expectEq "ports tarball SHA-256 file" "$(sha256Of "$site/freebsd-rpi-ports.tar.gz")  freebsd-rpi-ports.tar.gz" "$(cat "$site/freebsd-rpi-ports.tar.gz.sha256")"
 expectIn "index lists the Pi package" "$site/index.html" "FreeBSD:15:aarch64/kmods_1/All/"
+# writeIndex skips AppleDouble "._" files a macOS tar may have left in the tree.
+mkdir -p "$WORK/wi/FreeBSD:15:aarch64/kmods_1/All"
+: > "$WORK/wi/FreeBSD:15:aarch64/kmods_1/All/a-1.pkg"
+: > "$WORK/wi/FreeBSD:15:aarch64/kmods_1/All/._a-1.pkg"
+(repo=$REPO; . "$REPO/scripts/lib/common.sh"; . "$REPO/scripts/lib/pkgsite.sh"; writeIndex "$WORK/wi")
+expectIn "writeIndex lists the package" "$WORK/wi/index.html" "All/a-1.pkg</code>"
+grep -q 'All/\._a-1' "$WORK/wi/index.html" && check fail "index lists ._ files" || check ok "index skips macOS ._ files"
 expectIn "index lists the laptop package" "$site/index.html" "<li><code>FreeBSD:15:amd64/kmods_1/All/sst-panel-0.69.3.pkg</code></li>"
 expectIn "index GTM placeholder" "$site/index.html" "GTM-XXXXXXX"
 expectIn "GTM gated by consent (ssg build check)" "$site/index.html" "<script type=\"text/plain\" data-consent-category=\"analytics\">"

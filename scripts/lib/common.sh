@@ -7,6 +7,11 @@
 # Sourced: its variables are set or used by the caller.
 # shellcheck disable=SC2034,SC2154
 
+# macOS bsdtar stores extended attributes as AppleDouble "._name" files in
+# the archives it writes (the published repository had them); never write them.
+COPYFILE_DISABLE=1
+export COPYFILE_DISABLE
+
 say() { printf '==> %s\n' "$*"; }
 die() { printf 'error: %s\n' "$*" >&2; exit 1; }
 

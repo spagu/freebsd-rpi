@@ -227,7 +227,7 @@ Edit the card on any computer; files in `rpi-lite/` (templates from [files/lite/
 | --- | --- |
 | `lite.conf` | sh assignments: `hostName`, `wlanDevice`, `modulesAdd`, `modulesSkip`, `sshEnable`, `ntpEnable` |
 | `authorized_keys` | ssh public keys for root (sshd takes keys only, no passwords) |
-| `wpa_supplicant.conf` | Wi-Fi network; without it no Wi-Fi |
+| `wpa_supplicant.conf` | Wi-Fi network, for what `ssid` and `password` in `/wifi.conf` cannot say (see "Wi-Fi at the first boot") |
 | `ssh_host_ed25519_key`, `.pub` | optional: keeps the host key; without them a new key is made at each boot |
 
 ### Updates, limits
@@ -258,6 +258,23 @@ Both images boot in `qemu-system-aarch64 -machine virt` with the edk2 firmware a
 ## Publishing the images
 
 `make release-images TAG=v<release>-<build>` (`scripts/release-images.sh`, by hand, any host with `gh` logged in; `-n` only checks and lists) attaches every `out/freebsd-rpi-*.img.xz` (full, lite and micro) and its `.sha256` file to the GitHub release `TAG` of `spagu/freebsd-rpi` (`IMAGE_REPO`). Each image is checked against its `.sha256` file first; a mismatch stops before anything is uploaded. A new release is a pre-release unless `PRERELEASE=0`; an existing one gets the files replaced (`--clobber`). The notes list each file with its SHA-256, after the text of `RELEASE_NOTES`. The raw `.img` files are not attached, and the images are not kept in git (`out/` is ignored). A release that is not a pre-release also needs what BACKLOG.md lists for it: `RELEASE_BUILD=1`, a boot on every board and the GPL sources next to the image.
+
+## Wi-Fi at the first boot
+
+A board without Ethernet (Zero 2 W) has to join a network before anyone can reach it. Every image (full, lite, micro) has the file `wifi.conf` at the top of the FAT partition; after writing the card, open it on any computer, remove the `#` and fill in:
+
+```
+ssid=MyNetwork
+password=MyPassword
+country=PL
+```
+
+The text after `=` is taken as it is (spaces and any character allowed, no quotes needed; a file saved on Windows is fine). An empty `password` is an open network; a password of fewer than 8 or more than 63 characters is refused with a message on the console. The file is read at every boot. The password stays on the card in plain text.
+
+- Full image: `/etc/rc.d/rpi_wifi` (after `rpi_modules`, before `netif`) writes `/etc/wpa_supplicant.conf` and, in `/etc/rc.conf.d/network`, `wlans_cywfm0="wlan0"` and `ifconfig_wlan0="WPA DHCP"`. Without an `ssid` in `wifi.conf` it touches nothing, so Wi-Fi set up by hand stays. Knobs: `rpi_wifi_enable`, `rpi_wifi_device`, `rpi_wifi_file`.
+- Lite and micro images: rc makes `/var/run/wpa_supplicant.conf` from it, unless `rpi-lite/wpa_supplicant.conf` is there (for what `ssid` and `password` cannot say).
+
+The parsing and the rc script are tested on the host (`tests/sh/test_wifi.sh`); joining a network with it on a board is **[U]**.
 
 ## Writing the card
 

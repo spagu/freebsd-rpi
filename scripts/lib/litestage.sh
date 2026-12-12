@@ -111,6 +111,7 @@ liteDrivers() {
 	for dName in "$1"/boot/modules/*.ko; do liteStrip "$dName"; done
 	install -m 0444 "$dir"/firmware/* "$1/boot/firmware/"
 	install -m 0444 "$repo/files/rpi_boards.sh" "$1/usr/local/share/freebsd-rpi/boards.sh"
+	install -m 0444 "$repo/files/rpi_wifi.sh" "$1/usr/local/share/freebsd-rpi/wifi.sh"
 	kldxref "$1/boot/modules"
 }
 

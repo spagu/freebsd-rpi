@@ -55,7 +55,7 @@ expectFile "signing keys in the root for pkg" "$root/usr/share/keys/pkgbase-15/t
 for f in etc/fstab etc/rc.conf boot/loader.conf boot/modules/cywfm.ko \
     "boot/firmware/brcmfmac43455-sdio.raspberrypi,5-model-b.bin" \
     usr/local/share/rpibt/firmware/BCM4345C0.hcd \
-    etc/rc.d/rpi_modules usr/local/share/freebsd-rpi/boards.sh \
+    etc/rc.d/rpi_modules usr/local/share/freebsd-rpi/boards.sh etc/rc.d/rpi_wifi usr/local/share/freebsd-rpi/wifi.sh \
     usr/share/doc/freebsd-rpi/licences/README.md; do
 	expectFile "root has $f" "$root/$f"
 done
@@ -68,7 +68,7 @@ expectIn "freebsd user" "$LOG" "pw -R $root useradd freebsd -m -G wheel"
 efi=$WORK/efi
 (stageBoot "$root" "$efi") && check ok "stageBoot runs" || check fail "stageBoot"
 for f in $firmwareFiles overlays/mmc.dtbo overlays/disable-bt.dtbo u-boot.bin \
-    RPI_EFI.fd bcm2712-rpi-5-b.dtb EFI/BOOT/bootaa64.efi config.txt licences/README.md; do
+    RPI_EFI.fd bcm2712-rpi-5-b.dtb EFI/BOOT/bootaa64.efi config.txt wifi.conf licences/README.md; do
 	expectFile "FAT has $f" "$efi/$f"
 done
 expectEq "Pi 5 device tree from the UEFI release" dtb5 "$(cat "$efi/bcm2712-rpi-5-b.dtb")"

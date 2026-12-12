@@ -46,9 +46,17 @@ ifconfig lo0 inet 127.0.0.1 up
 . /usr/local/share/freebsd-rpi/boards.sh
 modulesRun "$modulesAdd" "$modulesSkip"
 
-# Wi-Fi when wpa_supplicant.conf is on the FAT partition, DHCP everywhere.
-if [ -r "$settingsDir/wpa_supplicant.conf" ] && ifconfig wlan0 create wlandev "$wlanDevice" up 2> /dev/null; then
-	wpa_supplicant -B -i wlan0 -c "$settingsDir/wpa_supplicant.conf" -P /var/run/wpa.pid
+# Wi-Fi: wpa_supplicant.conf of the settings directory, or one made from
+# ssid and password in wifi.conf at the top of the FAT partition.  DHCP everywhere.
+# shellcheck source=../rpi_wifi.sh
+. /usr/local/share/freebsd-rpi/wifi.sh
+wpaConf=$settingsDir/wpa_supplicant.conf
+if [ ! -r "$wpaConf" ] && wifiWrite /boot/efi/wifi.conf /var/run/wpa_supplicant.conf; then
+	wpaConf=/var/run/wpa_supplicant.conf
+	echo "rc: Wi-Fi set up from wifi.conf"
+fi
+if [ -r "$wpaConf" ] && ifconfig wlan0 create wlandev "$wlanDevice" up 2> /dev/null; then
+	wpa_supplicant -B -i wlan0 -c "$wpaConf" -P /var/run/wpa.pid
 fi
 for ifName in $(ifconfig -l); do
 	case $ifName in lo* | wlan[1-9]* | bridge* | epair* | ng*) continue ;; esac

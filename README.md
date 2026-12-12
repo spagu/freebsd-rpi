@@ -77,6 +77,10 @@ Settings in `/etc/rc.conf`: `rpi_modules_enable="YES"` (default in the image), `
 
 The model strings matched are `Raspberry Pi 5 Model B`, `4 Model B`, `400`, `Zero 2 W` and `3 Model B` (a prefix match, so the 3 B+ gets the Pi 3 B set) **[U: read on each board; the Pi 3 B set and the exact rp1 module list are not yet booted]**.
 
+## Wi-Fi at the first boot
+
+Every image has `wifi.conf` at the top of the FAT partition. Put `ssid=` and `password=` of your network in it after writing the card and the board joins that network at boot, so a Zero 2 W comes up without a cable or a screen. Details: [docs/BUILD.md](docs/BUILD.md#wi-fi-at-the-first-boot). Not yet tried on a board **[U]**.
+
 ## Zero 2 W USB device mode (option)
 
 The data micro-USB port of the Zero 2 W can act as a USB device, so the board shows up as a serial port or a network card on a host, with no serial cable. Off by default; on with `make image USB_DEVICE=serial|net|serialnet`.

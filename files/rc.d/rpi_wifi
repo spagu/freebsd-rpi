@@ -1,0 +1,44 @@
+#!/bin/sh
+# SPDX-License-Identifier: BSD-2-Clause
+#
+# Copyright (c) 2026 The freebsd-rpi authors
+
+# PROVIDE: rpi_wifi
+# REQUIRE: FILESYSTEMS rpi_modules
+# BEFORE: netif
+# KEYWORD: nojail
+
+# Sets Wi-Fi up from wifi.conf on the FAT partition (keys ssid, password,
+# country; logic in /usr/local/share/freebsd-rpi/wifi.sh): writes
+# /etc/wpa_supplicant.conf and the wlan0 lines netif reads from
+# /etc/rc.conf.d/network.  Without an ssid in wifi.conf nothing is touched,
+# so Wi-Fi set up by hand stays.
+#
+# rpi_wifi_enable="YES"      run at boot (default in the image)
+# rpi_wifi_device="cywfm0"   the Wi-Fi device wlan0 is made on
+# rpi_wifi_file="/boot/efi/wifi.conf"
+
+# The settings below are read by rc.subr.
+# shellcheck disable=SC2034
+# shellcheck source=/dev/null
+. /etc/rc.subr
+
+name=rpi_wifi
+rcvar=rpi_wifi_enable
+start_cmd=rpiWifiStart
+stop_cmd=:
+
+rpiWifiStart() {
+	# shellcheck source=files/rpi_wifi.sh
+	. /usr/local/share/freebsd-rpi/wifi.sh
+	# shellcheck disable=SC2154 # set by load_rc_config
+	wifiWrite "$rpi_wifi_file" "${rpi_wifi_etc}/wpa_supplicant.conf" || return 0
+	mkdir -p "${rpi_wifi_etc}/rc.conf.d"
+	# shellcheck disable=SC2154 # set by load_rc_config
+	sysrc -q -f "${rpi_wifi_etc}/rc.conf.d/network" "wlans_${rpi_wifi_device}=wlan0" "ifconfig_wlan0=WPA DHCP" > /dev/null
+	echo "rpi_wifi: Wi-Fi set up from $rpi_wifi_file"
+}
+
+load_rc_config $name
+: "${rpi_wifi_enable:=NO}" "${rpi_wifi_device:=cywfm0}" "${rpi_wifi_file:=/boot/efi/wifi.conf}" "${rpi_wifi_etc:=/etc}"
+run_rc_command "$@"

@@ -4,6 +4,7 @@
 # on a staged file that matches no line.  Described in licences/README.md.
 
 efi/config.txt                         freebsd-rpi
+efi/wifi.conf                          freebsd-rpi
 efi/EFI/BOOT/bootaa64.efi              freebsd
 efi/RPI_EFI.fd                         rpi5-uefi
 efi/bcm2712-rpi-5-b.dtb                rpi5-uefi

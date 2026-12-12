@@ -48,6 +48,8 @@ All notable changes. Format: [Keep a Changelog](https://keepachangelog.com/en/1.
 
 ### Added
 
+- Wi-Fi at the first boot: `wifi.conf` at the top of the FAT partition of every image (`ssid`, `password`, `country`; plain text, taken as written). Full image: `/etc/rc.d/rpi_wifi` writes `/etc/wpa_supplicant.conf` and the `wlan0` lines for netif; lite and micro: rc makes the wpa_supplicant settings from it. Shared code in `files/rpi_wifi.sh`, tests in `tests/sh/test_wifi.sh`. Not yet tried on a board.
+- First package set published: `make vm-packages RELEASE=15.1` built and signed the five Pi driver packages from the ports overlay, `make publish TAG=pkg-20261212` put them and the ports tree at https://freebsd.tradik.com/m/ports/.
 - Micro image: `make image-micro`, `make vm-image-micro` (`scripts/build-lite.sh RELEASE N micro`, `microPackages` and `microBins` in `components.conf`): the lite image without `/rescue` and ntpd, with a short list of dynamic base programs and the root not compressed on the FAT partition. Measured for 15.1: 13.7 MiB `.img.xz`, 65 MiB `.img`. Boots in qemu (512 MB) up to an ssh login; not yet booted on a board.
 - `make vm-image*` and `vm-packages` take the lock `vm/build.lock`: two builds in one VM at the same time broke each other ("make: getcwd: No such file or directory").
 - `make release-images TAG=v15.1-1` (`scripts/release-images.sh`, by hand; `-n` only checks): attaches `out/freebsd-rpi-*.img.xz` and their `.sha256` files to the GitHub release of `spagu/freebsd-rpi`, as a pre-release unless `PRERELEASE=0`; each image is checked against its SHA-256 file before the upload. Tests in `tests/sh/test_relimages.sh`.

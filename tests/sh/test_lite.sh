@@ -106,7 +106,7 @@ mkdir -p "$dir/modules" "$dir/firmware"
 echo ko > "$dir/modules/cywfm.ko"
 echo fw > "$dir/firmware/fw.bin"
 liteDrivers "$r"
-for f in boot/modules/cywfm.ko boot/firmware/fw.bin usr/local/share/freebsd-rpi/boards.sh; do expectFile "drivers: $f" "$r/$f"; done
+for f in boot/modules/cywfm.ko boot/firmware/fw.bin usr/local/share/freebsd-rpi/boards.sh usr/local/share/freebsd-rpi/wifi.sh; do expectFile "drivers: $f" "$r/$f"; done
 expectIn "hints for our modules" "$LOG" "kldxref $r/boot/modules"
 
 # liteEtc
@@ -174,6 +174,7 @@ expectIn "gettytab has the default entry getty asks for" "$REPO/files/lite/getty
 expectIn "gettytab: no login, our shell" "$REPO/files/lite/gettytab" ":al=root:lo=/etc/console-login:"
 sh -n "$REPO/files/lite/console-login" && check ok "console-login parses" || check fail "console-login syntax"
 expectIn "FAT mounted with mount_msdosfs (mount has no -m)" "$rc" "mount_msdosfs -o ro -o noatime -m 0600 -M 0700 /dev/msdosfs/EFI /boot/efi"
+expectIn "rc makes Wi-Fi settings from wifi.conf" "$rc" "wifiWrite /boot/efi/wifi.conf /var/run/wpa_supplicant.conf"
 expectIn "rc makes the memory root writable" "$rc" "mount -u -o rw /"
 expectIn "rc makes the pidfile directory of dhclient" "$rc" "/var/run/dhclient"
 case " $liteExtraBins " in *" usr/libexec/getty "*) check ok "lite has getty" ;; *) check fail "lite without getty" ;; esac
@@ -230,6 +231,7 @@ expectFile "lite image" "$WORK/o3/freebsd-rpi-lite-15.1-4.img"
 expectFile "lite download copy" "$WORK/o3/freebsd-rpi-lite-15.1-4.img.xz"
 expectEq "lite image checksum" "sum freebsd-rpi-lite-15.1-4.img" "$(cat "$WORK/o3/freebsd-rpi-lite-15.1-4.img.sha256")"
 expectFile "FAT has the kernel" "$WORK/w3/lite-15.1/efi/boot/kernel/kernel"
+expectFile "FAT has the Wi-Fi settings template" "$WORK/w3/lite-15.1/efi/wifi.conf"
 case $out in *"licence check of the staged files"*"sizes"*"download:"*) check ok "build-lite steps in order, sizes reported" ;; *) check fail "steps: $out" ;; esac
 expectFile "lite root has /rescue" "$WORK/w3/lite-15.1/root/rescue/rescue"
 expectFile "lite root is packed" "$WORK/w3/lite-15.1/efi/boot/mfsroot.gz"

@@ -21,6 +21,9 @@ stageRoot() {
 	mkdir -p "$1/etc/rc.d" "$1/usr/local/share/freebsd-rpi"
 	install -m 0555 "$repo/files/rc.d/rpi_modules" "$1/etc/rc.d/rpi_modules"
 	install -m 0444 "$repo/files/rpi_boards.sh" "$1/usr/local/share/freebsd-rpi/boards.sh"
+	# Wi-Fi from wifi.conf on the FAT partition, before netif.
+	install -m 0555 "$repo/files/rc.d/rpi_wifi" "$1/etc/rc.d/rpi_wifi"
+	install -m 0444 "$repo/files/rpi_wifi.sh" "$1/usr/local/share/freebsd-rpi/wifi.sh"
 	mkdir -p "$1/boot/efi" "$1/boot/modules" "$1/boot/firmware" "$1/usr/local/share/rpibt/firmware"
 	install -m 0555 "$dir"/modules/*.ko "$1/boot/modules/"
 	install -m 0444 "$dir"/firmware/* "$1/boot/firmware/"
@@ -37,7 +40,8 @@ stageRoot() {
 }
 
 # stageBoot ROOT BOOT: the FAT partition: Raspberry Pi firmware, u-boot,
-# Pi 5 UEFI firmware, the FreeBSD loader, config.txt and the licences.
+# Pi 5 UEFI firmware, the FreeBSD loader, config.txt, the Wi-Fi settings
+# template wifi.conf and the licences.
 stageBoot() {
 	fw=$dir/boot/usr/local/share/rpi-firmware
 	mkdir -p "$2/overlays" "$2/EFI/BOOT"
@@ -53,5 +57,6 @@ stageBoot() {
 	install -m 0644 "$dir/uefi/files/bcm2712-rpi-5-b.dtb" "$2/bcm2712-rpi-5-b.dtb"
 	install -m 0644 "$1/boot/loader.efi" "$2/EFI/BOOT/bootaa64.efi"
 	install -m 0644 "$repo/files/config.txt" "$2/config.txt"
+	install -m 0644 "$repo/files/wifi.conf" "$2/wifi.conf"
 	cp -R "$repo/licences" "$2/licences"
 }

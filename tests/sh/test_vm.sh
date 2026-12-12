@@ -221,6 +221,9 @@ case $out in *usage*) check ok "usage message" ;; *) check fail "usage: $out" ;;
 
 # --- guest.sh -----------------------------------------------------------
 stub "$BIN" make 'echo "make $* CACHE=$CACHE WORK=$WORK OUT=$OUT" >> "$LOG"'
+# guest.sh removes old images in /root/out: on a Linux host /root is not
+# readable by the user, so a real rm fails there (EACCES); stub it here.
+stub "$BIN" rm 'echo "rm $*" >> "$LOG.rm"'
 : > "$LOG"
 out=$(sh "$S/guest.sh" 15.1 3 2>&1) && st=0 || st=$?
 expectEq "guest.sh runs" 0 "$st"
@@ -235,6 +238,8 @@ expectIn "guest.sh lite step" "$LOG" "make image-lite RELEASE=15.1 BUILD=3 CACHE
 : > "$LOG"
 sh "$S/guest.sh" 15.1 3 micro > /dev/null 2>&1
 expectIn "guest.sh micro step" "$LOG" "make image-micro RELEASE=15.1 BUILD=3 CACHE=/root/cache WORK=/root/work OUT=/root/out"
+expectIn "guest.sh removes the old images" "$LOG.rm" "rm -f /root/out/freebsd-rpi-*.img*"
+/bin/rm -f "$BIN/rm"
 out=$(sh "$S/guest.sh" 15.1 3 huge 2>&1) && st=0 || st=$?
 expectEq "guest.sh refuses an unknown kind" 1 "$st"
 

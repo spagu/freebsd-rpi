@@ -6,10 +6,12 @@ All notable changes. Format: [Keep a Changelog](https://keepachangelog.com/en/1.
 
 ### Changed
 
+- `/m/ports/` page (`files/pages/index.html`): shorter, plain text; links the public key and spagu/freebsd-ports, and shows the overlay commands for a clone of that repository.
 - The ports moved out of the driver repositories into one repository, [spagu/freebsd-ports](https://github.com/spagu/freebsd-ports) (`<category>/<port>/`). `scripts/ports.conf` names one commit of it (`portsRepo`, `portsCommit`, `portsSum`) and lists the ports as `origin driver-repository arch`; `assemble-ports.sh` fetches one archive instead of one per driver (`-s` prints the `portsSum` line), `update-port.sh` works in a checkout of the ports repository and takes `-p category/port`. The assembled overlay is byte for byte the one published on 2026-12-12. The `ports/` directories and `ports` branches of the driver repositories are no longer read.
 
 ### Fixed
 
+- `tests/sh/test_vm.sh`: the guest.sh checks failed on Linux hosts: `rm -f /root/out/...` from guest.sh got "Permission denied" because a user cannot read `/root` there (on macOS `/root` does not exist, so it passed). `rm` is stubbed for those checks.
 - `make vm-image*` copied the images of every earlier build out of the VM again (a superseded image came back into `out/` and went to the release with `make release-images`); `guest.sh` now removes the old images in the VM before it builds.
 - `rpi_wifi` called `sysrc`, which the image does not have (found by booting the full image in qemu); the `wlan0` lines are now added with plain sh, and a line set by hand stays.
 - `files/pages/index.html` (the `/m/ports/` page): no link to `ports/`; static hosting serves no directory listing, so the link was dead and failed the strict link check of the site build. Its Google Tag Manager script is `text/plain` with `data-consent-category="analytics"` and the noscript iframe is gone: the site build refuses third-party elements not gated by consent.

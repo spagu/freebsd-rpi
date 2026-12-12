@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <title>freebsd-rpi driver packages and ports overlay</title>
-<meta name="description" content="Signed pkg repositories and the ports overlay (FreeBSD ports) of the freebsd-rpi drivers: kernel modules for Raspberry Pi boards (arm64) and for a Dell XPS 13 9343 laptop (amd64). Build them yourself or install with pkg(8).">
+<meta name="description" content="Signed pkg repository of the freebsd-rpi drivers: kernel modules for Raspberry Pi boards (arm64) and a Dell XPS 13 9343 (amd64), built from spagu/freebsd-ports.">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <meta name="robots" content="noindex">
 <meta property="og:title" content="freebsd-rpi driver packages and ports overlay">
@@ -26,32 +26,31 @@ a{color:#1a0dab}
 </head>
 <body>
 <h1>freebsd-rpi driver packages</h1>
-<p>Kernel modules and firmware of the freebsd-rpi drivers, as binary packages and as FreeBSD ports. The packages are built from the ports below with the ports framework against the kernel sources of the release.</p>
-<h2>Which port is for which machine</h2>
+<p>Kernel modules of the freebsd-rpi drivers for FreeBSD, as signed packages. They are built from the ports in <a href="https://github.com/spagu/freebsd-ports">spagu/freebsd-ports</a>.</p>
+<h2>Which package for which machine</h2>
 <ul>
-<li><strong>Raspberry Pi boards (aarch64, <code>FreeBSD:15:aarch64</code>):</strong> <code>freebsd-rpi-wifi-kmod</code>, <code>freebsd-rpi-bt-kmod</code>, <code>freebsd-rpi-audio-kmod</code>, <code>freebsd-rpi-soc-kmod</code>, <code>freebsd-rpi-rp1-kmod</code>. The freebsd-rpi image updates them with <code>freebsd-rpi-update</code>.</li>
-<li><strong>Dell XPS 13 9343 laptop (amd64, <code>FreeBSD:15:amd64</code>):</strong> <code>acpi_intel_sst-kmod</code>, <code>sst-panel</code>, <code>intel_rapl-kmod</code>. They are not part of the image.</li>
+<li>Raspberry Pi (<code>FreeBSD:15:aarch64</code>): <code>freebsd-rpi-wifi-kmod</code>, <code>freebsd-rpi-bt-kmod</code>, <code>freebsd-rpi-audio-kmod</code>, <code>freebsd-rpi-soc-kmod</code>, <code>freebsd-rpi-rp1-kmod</code>. The freebsd-rpi images update them with <code>freebsd-rpi-update</code>.</li>
+<li>Dell XPS 13 9343 (<code>FreeBSD:15:amd64</code>): <code>acpi_intel_sst-kmod</code>, <code>sst-panel</code>, <code>intel_rapl-kmod</code>.</li>
 </ul>
 <h2>Install with pkg</h2>
-<p>Save the public key of the repository (<code>files/keys/freebsd-rpi.pub</code> in the source repository) as <code>/usr/local/etc/pkg/keys/freebsd-rpi.pub</code> and add <code>/usr/local/etc/pkg/repos/freebsd-rpi.conf</code>:</p>
+<p>Save the <a href="https://raw.githubusercontent.com/spagu/freebsd-rpi/main/files/keys/freebsd-rpi.pub">public key</a> as <code>/usr/local/etc/pkg/keys/freebsd-rpi.pub</code> and create <code>/usr/local/etc/pkg/repos/freebsd-rpi.conf</code>:</p>
 <pre><code>freebsd-rpi: {
   url: "https://freebsd.tradik.com/m/ports/${ABI}/kmods_1",
   signature_type: "pubkey",
   pubkey: "/usr/local/etc/pkg/keys/freebsd-rpi.pub",
   enabled: yes
 }</code></pre>
-<p>Then <code>pkg install freebsd-rpi-wifi-kmod</code> (or any other name above). <code>kmods_1</code> belongs to FreeBSD 15.1: a module is bound to its kernel.</p>
-<h2>Build from the ports overlay</h2>
-<p>The ports are kept in the repository <a href="https://github.com/spagu/freebsd-ports">spagu/freebsd-ports</a> (one directory per category and port). The ports exactly as these packages were built from them are here as <a href="freebsd-rpi-ports.tar.gz">freebsd-rpi-ports.tar.gz</a> with its <a href="freebsd-rpi-ports.tar.gz.sha256">SHA-256</a>. Unpack it, name it in <code>OVERLAYS</code> (so that dependencies between overlay ports are found) and build in the port directory; the kernel sources must be in <code>/usr/src</code>.</p>
-<pre><code>fetch https://freebsd.tradik.com/m/ports/freebsd-rpi-ports.tar.gz
-tar -xzf freebsd-rpi-ports.tar.gz -C /usr/local
-echo 'OVERLAYS=/usr/local/ports' &gt;&gt; /etc/make.conf
-make -C /usr/local/ports/net/freebsd-rpi-wifi-kmod install clean</code></pre>
-<p>With poudriere pass the directory with <code>-O</code> to <code>poudriere ports</code> or <code>poudriere bulk</code> and list the origins, for example <code>net/freebsd-rpi-wifi-kmod</code>.</p>
+<p>Then <code>pkg install freebsd-rpi-wifi-kmod</code>. <code>kmods_1</code> is for FreeBSD 15.1; a module loads only on the kernel it was built for.</p>
+<h2>Build from the ports</h2>
+<p>Use <a href="https://github.com/spagu/freebsd-ports">spagu/freebsd-ports</a> as an overlay next to the ports tree, with the kernel sources in <code>/usr/src</code>:</p>
+<pre><code>git clone https://github.com/spagu/freebsd-ports /usr/local/ports-overlay
+echo 'OVERLAYS=/usr/local/ports-overlay' &gt;&gt; /etc/make.conf
+make -C /usr/local/ports-overlay/net/freebsd-rpi-wifi-kmod install clean</code></pre>
+<p>With poudriere, give the overlay to <code>poudriere bulk</code> with <code>-O</code>. The ports exactly as these packages were built: <a href="freebsd-rpi-ports.tar.gz">freebsd-rpi-ports.tar.gz</a> (<a href="freebsd-rpi-ports.tar.gz.sha256">SHA-256</a>).</p>
 <h2>Packages in this tree</h2>
 <ul>
 @PACKAGES@
 </ul>
-<p>Sources and build instructions: <a href="https://github.com/spagu/freebsd-rpi">github.com/spagu/freebsd-rpi</a>.</p>
+<p>Build scripts: <a href="https://github.com/spagu/freebsd-rpi">spagu/freebsd-rpi</a>.</p>
 </body>
 </html>

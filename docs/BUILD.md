@@ -241,6 +241,10 @@ There is no pkg and no package database on the board. To update, write the new i
 - That the loader accepts `mfsroot_type="mfs_root"` with a `.gz` file, that GENERIC mounts `/dev/md0` as root, that `dhclient-script` works with the commands in `/rescue`, that sshd runs with `UsePAM no`, and that the console shell starts from `ttys`.
 - Sizes: kernel, `/rescue/rescue`, sshd with its libraries, modules, firmware, memory root, `.img`, `.img.xz`; boot time from firmware to the shell and to ssh, per board, against the full image.
 
+## Publishing the images
+
+`make release-images TAG=v<release>-<build>` (`scripts/release-images.sh`, by hand, any host with `gh` logged in; `-n` only checks and lists) attaches every `out/freebsd-rpi-*.img.xz` (full and lite) and its `.sha256` file to the GitHub release `TAG` of `spagu/freebsd-rpi` (`IMAGE_REPO`). Each image is checked against its `.sha256` file first; a mismatch stops before anything is uploaded. A new release is a pre-release unless `PRERELEASE=0`; an existing one gets the files replaced (`--clobber`). The notes list each file with its SHA-256, after the text of `RELEASE_NOTES`. The raw `.img` files are not attached, and the images are not kept in git (`out/` is ignored). A release that is not a pre-release also needs what BACKLOG.md lists for it: `RELEASE_BUILD=1`, a boot on every board and the GPL sources next to the image.
+
 ## Writing the card
 
 ```sh
@@ -253,7 +257,7 @@ dd if=out/freebsd-rpi-15.1-1.img of=/dev/da0 bs=1m conv=sync status=progress
 ## Tests
 
 ```sh
-make test    # host tests, any POSIX sh: lite image (`test_lite.sh`), release table, helpers, staging, scripts, config.txt, ports list, assembler, checker and `update-port.sh`, `build-packages.sh` with stub `git`, `make` and `pkg`, signing key, repository settings with a non-default URL, publishing (`publish-repo.sh`, `publish-release.sh` with a stub `gh`), `freebsd-rpi-update` (stub `pkg`, `kldstat`, `kldxref`), board detection and module sets (`test_rpi_modules.sh`, stub `sysctl`, `kenv`, `kldload`)
+make test    # host tests, any POSIX sh: lite image (`test_lite.sh`), release table, helpers, staging, scripts, config.txt, ports list, assembler, checker and `update-port.sh`, `build-packages.sh` with stub `git`, `make` and `pkg`, signing key, repository settings with a non-default URL, publishing (`publish-repo.sh`, `publish-release.sh` and `release-images.sh` with a stub `gh`), `freebsd-rpi-update` (stub `pkg`, `kldstat`, `kldxref`), board detection and module sets (`test_rpi_modules.sh`, stub `sysctl`, `kenv`, `kldload`)
 make lint    # shellcheck
 ```
 

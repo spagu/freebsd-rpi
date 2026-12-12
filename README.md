@@ -104,6 +104,7 @@ make repo RELEASE=15.1       # SIGNING_KEY=file: signed pkg tree, out/pkg-repo-<
 make vm-packages RELEASE=15.1 # the same for the Pi in the FreeBSD VM
 make publish TAG=pkg-20261211 # by hand: merge, upload to the site release, start its deploy
 make image RELEASE=15.1      # out/freebsd-rpi-15.1-1.img and its SHA-256 (root)
+make release-images TAG=v15.1-1 # by hand: out/freebsd-rpi-*.img.xz and SHA-256 files to the GitHub release (pre-release)
 make test lint               # host tests and shellcheck
 ```
 

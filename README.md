@@ -140,7 +140,7 @@ The driver packages are built from FreeBSD ports. The ports are in [spagu/freebs
 
 ## Releases
 
-The images are on the [releases page](https://github.com/spagu/freebsd-rpi-images/releases) of this repository: `freebsd-rpi-<release>-<n>.img.xz` (full), `freebsd-rpi-lite-...` and `freebsd-rpi-micro-...`, each with its SHA-256. The first release is `v15.1-1`. It also holds the 15.2 images and the armv7 one. The full 15.1 image boots on a Zero 2 W and joins Wi-Fi from `wifi.conf` **[M]**; the other arm64 images boot in qemu, the armv7 image has not been booted. The published full images do not grow the root by themselves: run `service growfs onestart` once. `make release-images TAG=...` attaches the files of `out/`.
+The images are on the [releases page](https://github.com/spagu/freebsd-rpi-images/releases) of this repository: `freebsd-rpi-<release>-<n>.img.xz` (full), `freebsd-rpi-lite-...` and `freebsd-rpi-micro-...`, each with its SHA-256. The first release is `v15.1-1`. It also holds the 15.2 images and the armv7 one. The release holds only the latest build of each image. Build 4 of the full 15.1 image booted on a Zero 2 W and joined Wi-Fi from `wifi.conf` **[M]**; the published builds (2026-12-12) grow the root at the first boot and have not been booted yet **[U]**, the armv7 image has never been booted. `make release-images TAG=...` attaches the files of `out/`.
 
 ## Related
 

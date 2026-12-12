@@ -14,6 +14,7 @@ All notable changes. Format: [Keep a Changelog](https://keepachangelog.com/en/1.
 
 ### Changed
 
+- Release `v15.1-1` holds new builds of every image, made from commit `431bee5`: full 15.1-6 and 15.2-2, lite 15.1-11 and 15.2-2, micro 15.1-10 and 15.2-2, armv7 15.1-2. They have `/firstboot` (the root grows at the first boot), the Wi-Fi country and `core_freq=250`; checked in the staged trees, not booted. The earlier builds were removed from the release: it keeps only the latest build of each image. Build 5 of the full 15.1 image was never published.
 - `v15.1-1` is now a regular release, the first one (it was a pre-release); the images are the same. `make release-images` still creates a new tag as a pre-release unless `PRERELEASE=0`.
 - README and `docs/BUILD.md` say less about the ports: what they are and how to use them is in the README of spagu/freebsd-ports.
 - The repository is now `spagu/freebsd-rpi-images` (was `spagu/freebsd-rpi`); GitHub redirects the old address. Links, the default `IMAGE_REPO` of `release-images.sh` and the `/m/ports/` page follow. Image, package and file names keep the `freebsd-rpi` prefix.

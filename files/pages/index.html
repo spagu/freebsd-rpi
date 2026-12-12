@@ -44,7 +44,7 @@ a{color:#1a0dab}
 }</code></pre>
 <p>Then <code>pkg install freebsd-rpi-wifi-kmod</code> (or any other name above). <code>kmods_1</code> belongs to FreeBSD 15.1: a module is bound to its kernel.</p>
 <h2>Build from the ports overlay</h2>
-<p>The overlay is <a href="ports/">ports/</a> (one directory per category and port) and as <a href="freebsd-rpi-ports.tar.gz">freebsd-rpi-ports.tar.gz</a> with its <a href="freebsd-rpi-ports.tar.gz.sha256">SHA-256</a>. Unpack it, name it in <code>OVERLAYS</code> (so that dependencies between overlay ports are found) and build in the port directory; the kernel sources must be in <code>/usr/src</code>.</p>
+<p>The overlay is the directory <code>ports/</code> (one directory per category and port; static hosting lists no directories, so take the archive) and as <a href="freebsd-rpi-ports.tar.gz">freebsd-rpi-ports.tar.gz</a> with its <a href="freebsd-rpi-ports.tar.gz.sha256">SHA-256</a>. Unpack it, name it in <code>OVERLAYS</code> (so that dependencies between overlay ports are found) and build in the port directory; the kernel sources must be in <code>/usr/src</code>.</p>
 <pre><code>fetch https://freebsd.tradik.com/m/ports/freebsd-rpi-ports.tar.gz
 tar -xzf freebsd-rpi-ports.tar.gz -C /usr/local
 echo 'OVERLAYS=/usr/local/ports' &gt;&gt; /etc/make.conf

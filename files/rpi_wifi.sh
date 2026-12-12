@@ -28,6 +28,27 @@ wifiValue() {
 	printf '%s' "$wvValue"
 }
 
+# wifiCountry FILE REGDOMAINS: "country XX" for ifconfig(8), from the key
+# country of FILE, when the regulatory database REGDOMAINS (regdomain.xml(5))
+# has that code.  Prints nothing otherwise: ifconfig refuses to make wlan0
+# with an unknown country, and the interface matters more than the code.
+wifiCountry() {
+	wcCode=$(wifiValue "$1" country)
+	case $wcCode in
+	[A-Z][A-Z]) ;;
+	*) return 0 ;;
+	esac
+	[ -r "$2" ] || return 0
+	while IFS= read -r wcLine; do
+		case $wcLine in
+		*"<country id=\"$wcCode\">"*)
+			printf 'country %s' "$wcCode"
+			return 0
+			;;
+		esac
+	done < "$2"
+}
+
 # wifiWrite FILE DEST: wpa_supplicant.conf(5) in DEST (mode 0600) from the
 # keys ssid, password and country of FILE.  An empty password is an open
 # network.  Status 1, and nothing written, when FILE names no ssid or the

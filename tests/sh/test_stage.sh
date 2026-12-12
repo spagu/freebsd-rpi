@@ -52,7 +52,7 @@ root=$WORK/root
 (stageRoot "$root") && check ok "stageRoot runs" || check fail "stageRoot"
 expectIn "base packages installed" "$root/pkg.log" "$basePackages"
 expectFile "signing keys in the root for pkg" "$root/usr/share/keys/pkgbase-15/trusted"
-for f in etc/fstab etc/rc.conf boot/loader.conf boot/modules/cywfm.ko \
+for f in firstboot etc/fstab etc/rc.conf boot/loader.conf boot/modules/cywfm.ko \
     "boot/firmware/brcmfmac43455-sdio.raspberrypi,5-model-b.bin" \
     usr/local/share/rpibt/firmware/BCM4345C0.hcd \
     etc/rc.d/rpi_modules usr/local/share/freebsd-rpi/boards.sh etc/rc.d/rpi_wifi usr/local/share/freebsd-rpi/wifi.sh \
@@ -85,7 +85,7 @@ echo portskey > "$WORK/keys/pkg/trusted"
 root7=$WORK/root7
 : > "$LOG"
 (stageRoot "$root7") && check ok "stageRoot runs (armv7)" || check fail "stageRoot armv7"
-for f in etc/fstab etc/rc.conf boot/loader.conf usr/share/doc/freebsd-rpi/licences/README.md; do
+for f in firstboot etc/fstab etc/rc.conf boot/loader.conf usr/share/doc/freebsd-rpi/licences/README.md; do
 	expectFile "armv7 root has $f" "$root7/$f"
 done
 for f in boot/modules etc/rc.d/rpi_modules etc/rc.d/rpi_wifi usr/local/sbin/freebsd-rpi-update usr/local/etc/pkg/repos/freebsd-rpi.conf; do

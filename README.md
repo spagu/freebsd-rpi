@@ -1,6 +1,6 @@
 <h1 align="center">freebsd-rpi-images</h1>
 
-<p align="center">One small FreeBSD arm64 image for the Raspberry Pi 3 B, Pi 4, Pi 400, Zero 2 W and Pi 5, with the drivers from the freebsd-rpi-* repositories on it. The Pi 2 Model B v1.2 is detected too, as experimental. <b>Pre-release: the images build and boot in qemu; none has been booted on a board yet.</b></p>
+<p align="center">One small FreeBSD arm64 image for the Raspberry Pi 3 B, Pi 4, Pi 400, Zero 2 W and Pi 5, with the drivers from the freebsd-rpi-* repositories on it. The Pi 2 Model B v1.2 is detected too, as experimental. <b>Pre-release: the full image starts on a Zero 2 W; the other boards and the lite and micro images have not been tried yet.</b></p>
 
 <p align="center">
   <img alt="FreeBSD 15.1, 15.2, 16 arm64" src="https://img.shields.io/badge/FreeBSD-15.1%20%C2%B7%2015.2%20%C2%B7%2016-AB2B28?style=flat-square&labelColor=1f2328&logo=freebsd&logoColor=white">
@@ -108,7 +108,7 @@ The image gets `dtoverlay=dwc2,dr_mode=peripheral` in `[pi02]` of `config.txt` (
 
 Three images are built. The **full image** (`make image`) is the stock-like FreeBSD root on the card with pkg and base upgrades. The **lite image** (`make image-lite`, `make vm-image-lite`) is 51 MiB written, 24 MiB as `.img.xz` **[M]**, not yet booted on a board **[U]**: the GENERIC kernel, `/rescue` plus sshd, wpa_supplicant and ntpd, our drivers and firmware, in a compressed memory root loaded from the FAT partition; settings (`lite.conf`, Wi-Fi, ssh keys) are plain files on the FAT partition. It has no pkg, no man pages, no compiler and no Bluetooth firmware, nothing written on the board survives a reboot, and it is updated by replacing the image or the kernel and root files on the FAT partition. The **micro image** (`make image-micro`, `make vm-image-micro`) is the lite image for the smallest download, 13.7 MiB as `.img.xz` and 65 MiB written **[M]**: no `/rescue` and no ntpd, a short list of ordinary programs instead, the root not compressed on the card. Lite and micro boot in qemu up to an ssh login **[M]**; neither has been booted on a board **[U]**. Details and what is unverified: [docs/BUILD.md](docs/BUILD.md#lite-image).
 
-No image has been built to the end yet **[U]**: the first `make vm-image` run was stopped after the VM booted and the build started. Full instructions, the source of every part and the hosts needed: [docs/BUILD.md](docs/BUILD.md).
+Full instructions, the source of every part and the hosts needed: [docs/BUILD.md](docs/BUILD.md).
 
 ```sh
 make fetch RELEASE=15.1      # pkgbase, rpi-firmware, u-boot, Pi 5 UEFI into cache/15.1
@@ -138,7 +138,7 @@ The driver packages are built from FreeBSD ports. The ports are in [spagu/freebs
 
 ## Releases
 
-The images are on the [releases page](https://github.com/spagu/freebsd-rpi-images/releases) of this repository: `freebsd-rpi-<release>-<n>.img.xz` (full), `freebsd-rpi-lite-...` and `freebsd-rpi-micro-...`, each with its SHA-256. The first release is `v15.1-1`. It also holds the 15.2 images and the armv7 one. The arm64 images boot in qemu and have not been booted on a board yet; the armv7 image has not been booted at all. `make release-images TAG=...` attaches the files of `out/`.
+The images are on the [releases page](https://github.com/spagu/freebsd-rpi-images/releases) of this repository: `freebsd-rpi-<release>-<n>.img.xz` (full), `freebsd-rpi-lite-...` and `freebsd-rpi-micro-...`, each with its SHA-256. The first release is `v15.1-1`. It also holds the 15.2 images and the armv7 one. The full 15.1 image boots on a Zero 2 W and joins Wi-Fi from `wifi.conf` **[M]**; the other arm64 images boot in qemu, the armv7 image has not been booted. The published full images do not grow the root by themselves: run `service growfs onestart` once. `make release-images TAG=...` attaches the files of `out/`.
 
 ## Related
 

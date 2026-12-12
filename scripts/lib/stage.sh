@@ -19,6 +19,8 @@ stageRoot() {
 	install -m 0644 "$repo/files/rc.conf" "$1/etc/rc.conf"
 	install -m 0644 "$repo/files/loader.conf" "$1/boot/loader.conf"
 	mkdir -p "$1/boot/efi"
+	# rc runs growfs (KEYWORD: firstboot) only while this file exists, then removes it.
+	: > "$1/firstboot"
 	[ "$relArch" = armv7 ] || stageDrivers "$1"
 	# Same accounts as the stock FreeBSD RPI image: change both passwords.
 	echo root | pw -R "$1" usermod root -h 0

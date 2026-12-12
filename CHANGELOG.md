@@ -6,6 +6,7 @@ All notable changes. Format: [Keep a Changelog](https://keepachangelog.com/en/1.
 
 ### Added
 
+- First boot on a board: the full 15.1 image (build 4) starts on a Zero 2 W, joins Wi-Fi from `wifi.conf` and loads `cywfm`, `ng_h4`, `rpitemp` and `rpipower`.
 - Driver packages for FreeBSD 15.2 published as `FreeBSD:15:aarch64/kmods_2` at https://freebsd.tradik.com/m/ports/ (five packages, signed; `kmods_1` unchanged). The 15.2 images point at it.
 - FreeBSD 15.2 images (full, lite, micro; build 1 of each, added to the release `v15.1-1`). `freebsd-rpi-audio` is pinned at commit `90585fe`, which builds against the 15.2 kernel sources, and the audio port follows (`portsCommit`). Its two new modules, `bcm2835_i2s` and `bcm2835_pwmaudio`, stay out of the image (`driverSkip`). The lite image boots in qemu to an ssh login; nothing was booted on a board.
 - armv7 image for the Pi 2 Model B v1.1: `make image ARCH=armv7` / `make vm-image ARCH=armv7` builds `freebsd-rpi-armv7-15.1-<n>.img` (FreeBSD 15.1 only; laid out like the stock GENERICSD image, no drivers). `releaseSet` gives `relTag`, `relBaseKeys` and `relPortsUrl`; `stage.sh` is split into `stageDrivers`, `stageFirmware` and `stageBootArmv7`. Built in the VM (263 MB, 54 MB as `.img.xz`); not booted.
@@ -21,6 +22,8 @@ All notable changes. Format: [Keep a Changelog](https://keepachangelog.com/en/1.
 
 ### Fixed
 
+- The root grows at the first boot: the images had `growfs_enable` but no `/firstboot`, and rc runs `growfs` only while that file exists. On a card with an older build run `service growfs onestart` once.
+- `country` in `wifi.conf` now reaches the kernel: `rpi_wifi` writes `create_args_wlan0="country XX"`, lite and micro create `wlan0` with it (`etc/regdomain.xml` added to both). Before, only `wpa_supplicant.conf` had it and the interface stayed on FCC/US. A code `regdomain.xml` does not know is left out.
 - No macOS AppleDouble files in the published repository: `pkg-repo.tar.gz` of `pkg-20261212`, packed on macOS, held 62 `._*` files (next to every package, `meta.conf` and the ports, also inside `freebsd-rpi-ports.tar.gz`), and the index listed them. `lib/common.sh` exports `COPYFILE_DISABLE=1` for every tar the scripts run, and `writeIndex` skips `._*` names. The live archive was cleaned and uploaded again; packages and signatures unchanged.
 - `tests/sh/test_vm.sh`: the guest.sh checks failed on Linux hosts: `rm -f /root/out/...` from guest.sh got "Permission denied" because a user cannot read `/root` there (on macOS `/root` does not exist, so it passed). `rm` is stubbed for those checks.
 - `make vm-image*` copied the images of every earlier build out of the VM again (a superseded image came back into `out/` and went to the release with `make release-images`); `guest.sh` now removes the old images in the VM before it builds.

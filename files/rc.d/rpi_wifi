@@ -38,7 +38,12 @@ rpiWifiStart() {
 	wifiNet=${rpi_wifi_etc}/rc.conf.d/network
 	# A line already there (set by hand) stays; the image has no sysrc.
 	# shellcheck disable=SC2154 # set by load_rc_config
-	for wifiLine in "wlans_${rpi_wifi_device}=\"wlan0\"" 'ifconfig_wlan0="WPA DHCP"'; do
+	set -- "wlans_${rpi_wifi_device}=\"wlan0\"" 'ifconfig_wlan0="WPA DHCP"'
+	# The country has to be set when wlan0 is made; wpa_supplicant.conf alone
+	# leaves the kernel on its default, FCC/US.
+	wifiArgs=$(wifiCountry "$rpi_wifi_file" "$rpi_wifi_regdomains")
+	[ -z "$wifiArgs" ] || set -- "$@" "create_args_wlan0=\"$wifiArgs\""
+	for wifiLine in "$@"; do
 		grep -q "^${wifiLine%%=*}=" "$wifiNet" 2> /dev/null || echo "$wifiLine" >> "$wifiNet"
 	done
 	echo "rpi_wifi: Wi-Fi set up from $rpi_wifi_file"
@@ -46,4 +51,5 @@ rpiWifiStart() {
 
 load_rc_config $name
 : "${rpi_wifi_enable:=NO}" "${rpi_wifi_device:=cywfm0}" "${rpi_wifi_file:=/boot/efi/wifi.conf}" "${rpi_wifi_etc:=/etc}"
+: "${rpi_wifi_regdomains:=/etc/regdomain.xml}"
 run_rc_command "$@"

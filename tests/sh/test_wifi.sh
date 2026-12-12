@@ -28,6 +28,17 @@ expectEq "CR dropped (file from Windows)" "secret12" "$(wifiValue "$c" password)
 printf 'ssid=NoNewline' > "$c"
 expectEq "last line without a newline" "NoNewline" "$(wifiValue "$c" ssid)"
 
+# wifiCountry
+x=$WORK/regdomain.xml
+printf '<country id="DE">\n</country>\n<country id="PL">\n  <isocc>616</isocc>\n' > "$x"
+printf 'ssid=Home\ncountry=PL\n' > "$c"
+expectEq "country for ifconfig" "country PL" "$(wifiCountry "$c" "$x")"
+expectEq "no regulatory database: no country" "" "$(wifiCountry "$c" "$WORK/none")"
+for code in XX pl POL 'P"' ''; do
+	printf 'ssid=Home\ncountry=%s\n' "$code" > "$c"
+	expectEq "country '$code' is left out" "" "$(wifiCountry "$c" "$x")"
+done
+
 # wifiWrite
 printf 'ssid=Home Net\npassword=correct horse\ncountry=PL\n' > "$c"
 wifiWrite "$c" "$o" && check ok "wifiWrite with ssid and password" || check fail "wifiWrite"
@@ -70,6 +81,10 @@ PATH=$BIN:$PATH rpi_wifi_file=$c rpi_wifi_etc=$WORK/etc sh "$WORK/rpi_wifi" star
 expectEq "a line set by hand stays, the missing one is added" 'ifconfig_wlan0="WPA inet 10.0.0.2/24"
 wlans_cywfm0="wlan0"' "$(cat "$WORK/etc/rc.conf.d/network")"
 grep -v '^[[:space:]]*#' "$REPO/files/rc.d/rpi_wifi" | grep -q sysrc && check fail "rc script calls sysrc" || check ok "rc script does not need sysrc"
+rm "$WORK/etc/rc.conf.d/network"
+printf 'ssid=Home\npassword=correct horse\ncountry=PL\n' > "$c"
+PATH=$BIN:$PATH rpi_wifi_file=$c rpi_wifi_etc=$WORK/etc rpi_wifi_regdomains=$x sh "$WORK/rpi_wifi" start > /dev/null 2>&1
+expectIn "rc script gives netif the country" "$WORK/etc/rc.conf.d/network" 'create_args_wlan0="country PL"'
 rm -rf "${WORK:?}/etc"
 out=$(PATH=$BIN:$PATH rpi_wifi_file=$REPO/files/wifi.conf rpi_wifi_etc=$WORK/etc sh "$WORK/rpi_wifi" start 2>&1) && st=0 || st=$?
 expectEq "rc script without an ssid: quiet, status 0" "0 " "$st $out"

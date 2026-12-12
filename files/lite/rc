@@ -55,7 +55,8 @@ if [ ! -r "$wpaConf" ] && wifiWrite /boot/efi/wifi.conf /var/run/wpa_supplicant.
 	wpaConf=/var/run/wpa_supplicant.conf
 	echo "rc: Wi-Fi set up from wifi.conf"
 fi
-if [ -r "$wpaConf" ] && ifconfig wlan0 create wlandev "$wlanDevice" up 2> /dev/null; then
+# shellcheck disable=SC2046 # "country XX" is two words, or none
+if [ -r "$wpaConf" ] && ifconfig wlan0 create wlandev "$wlanDevice" $(wifiCountry /boot/efi/wifi.conf /etc/regdomain.xml) up 2> /dev/null; then
 	wpa_supplicant -B -i wlan0 -c "$wpaConf" -P /var/run/wpa.pid
 fi
 for ifName in $(ifconfig -l); do

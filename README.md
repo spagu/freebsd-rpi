@@ -5,7 +5,7 @@
 <p align="center">
   <img alt="FreeBSD 15.1, 15.2, 16 arm64" src="https://img.shields.io/badge/FreeBSD-15.1%20%C2%B7%2015.2%20%C2%B7%2016-AB2B28?style=flat-square&labelColor=1f2328&logo=freebsd&logoColor=white">
   <img alt="Raspberry Pi 3 B, 4, Zero 2 W, 5" src="https://img.shields.io/badge/Raspberry%20Pi-3%20B%20%C2%B7%204%20%C2%B7%20Zero%202%20W%20%C2%B7%205-C51A4A?style=flat-square&labelColor=1f2328&logo=raspberrypi&logoColor=white">
-  <img alt="Status: pre-release" src="https://img.shields.io/badge/status-pre--release-6E7781?style=flat-square&labelColor=1f2328">
+  <img alt="Release v15.1-1" src="https://img.shields.io/badge/release-v15.1--1-6E7781?style=flat-square&labelColor=1f2328">
   <img alt="Licence BSD-2-Clause" src="https://img.shields.io/badge/licence-BSD--2--Clause-6E7781?style=flat-square&labelColor=1f2328">
 </p>
 
@@ -134,7 +134,7 @@ The driver packages are built from FreeBSD ports. The ports are in [spagu/freebs
 
 ## Releases
 
-The images are on the [releases page](https://github.com/spagu/freebsd-rpi-images/releases) of this repository: `freebsd-rpi-<release>-<n>.img.xz` (full), `freebsd-rpi-lite-...` and `freebsd-rpi-micro-...`, each with its SHA-256. The first one, `v15.1-1`, is a pre-release: the images boot in qemu, not yet on a board. `make release-images TAG=...` attaches the files of `out/`.
+The images are on the [releases page](https://github.com/spagu/freebsd-rpi-images/releases) of this repository: `freebsd-rpi-<release>-<n>.img.xz` (full), `freebsd-rpi-lite-...` and `freebsd-rpi-micro-...`, each with its SHA-256. The first release is `v15.1-1`: its images boot in qemu and have not been booted on a board yet. `make release-images TAG=...` attaches the files of `out/`.
 
 ## Related
 

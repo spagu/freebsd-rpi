@@ -6,6 +6,7 @@ All notable changes. Format: [Keep a Changelog](https://keepachangelog.com/en/1.
 
 ### Changed
 
+- `v15.1-1` is now a regular release, the first one (it was a pre-release); the images are the same. `make release-images` still creates a new tag as a pre-release unless `PRERELEASE=0`.
 - README and `docs/BUILD.md` say less about the ports: what they are and how to use them is in the README of spagu/freebsd-ports.
 - The repository is now `spagu/freebsd-rpi-images` (was `spagu/freebsd-rpi`); GitHub redirects the old address. Links, the default `IMAGE_REPO` of `release-images.sh` and the `/m/ports/` page follow. Image, package and file names keep the `freebsd-rpi` prefix.
 - `/m/ports/` page (`files/pages/index.html`): shorter, plain text; links the public key and spagu/freebsd-ports, and shows the overlay commands for a clone of that repository.

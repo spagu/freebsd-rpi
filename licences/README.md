@@ -8,7 +8,7 @@ The summaries below are a reading of the texts, not legal advice. The texts deci
 
 ## FreeBSD base system: `licences/freebsd/`
 
-- Files: the root file system (pkgbase `FreeBSD-set-minimal`, `FreeBSD-kernel-generic`, `FreeBSD-ssh`, `FreeBSD-ntp`) and the loader on the FAT partition (`EFI/BOOT/bootaa64.efi`).
+- Files: the root file system (pkgbase `FreeBSD-set-minimal`, `FreeBSD-kernel-generic`, `FreeBSD-ssh`, `FreeBSD-ntp`, `FreeBSD-bsdconfig`) and the loader on the FAT partition (`EFI/BOOT/bootaa64.efi`).
 - Version: the release being built, 15.1 for this text.
 - Source: `COPYRIGHT` of `freebsd/freebsd-src`, tag `release/15.1.0`, https://github.com/freebsd/freebsd-src/blob/release/15.1.0/COPYRIGHT. The same file is `/COPYRIGHT` in the root file system.
 - Licence: BSD-2-Clause for the FreeBSD project's own code; parts under other licences say so in their files, as `COPYRIGHT` explains. `LICENCE`.

@@ -15,6 +15,9 @@ stageRoot() {
 	pkgRootPrepare "$dir" "$1"
 	# shellcheck disable=SC2086 # one word per package
 	pkgFor "$dir" -r "$1" install -r FreeBSD-base $basePackages
+	for srTool in $baseTools; do
+		[ -e "$1/$srTool" ] || die "the base packages did not install /$srTool"
+	done
 	install -m 0644 "$repo/files/fstab" "$1/etc/fstab"
 	install -m 0644 "$repo/files/rc.conf" "$1/etc/rc.conf"
 	install -m 0644 "$repo/files/loader.conf" "$1/boot/loader.conf"

@@ -40,7 +40,7 @@ echo entries > "$repo/licences/README.md"
 cp -R "$REPO/files" "$repo/files"
 
 # stageRoot: stub pkg makes a root with a loader; pw and kldxref log.
-stub "$BIN" pkg 'while [ "$1" != -r ] || [ "$3" = FreeBSD-base ]; do shift; done; mkdir -p "$2/etc" "$2/boot"; echo efi > "$2/boot/loader.efi"; echo "$*" > "$2/pkg.log"'
+stub "$BIN" pkg 'while [ "$1" != -r ] || [ "$3" = FreeBSD-base ]; do shift; done; mkdir -p "$2/etc" "$2/boot" "$2/usr/sbin"; [ -n "${NO_SYSRC:-}" ] || echo sysrc > "$2/usr/sbin/sysrc"; echo efi > "$2/boot/loader.efi"; echo "$*" > "$2/pkg.log"'
 stub "$BIN" kldxref 'echo "kldxref $*" >> "$LOG"'
 stub "$BIN" pw 'echo "pw $*" >> "$LOG"'
 LOG=$WORK/log
@@ -52,7 +52,10 @@ root=$WORK/root
 (stageRoot "$root") && check ok "stageRoot runs" || check fail "stageRoot"
 expectIn "base packages installed" "$root/pkg.log" "$basePackages"
 expectFile "signing keys in the root for pkg" "$root/usr/share/keys/pkgbase-15/trusted"
-for f in firstboot etc/fstab etc/rc.conf boot/loader.conf boot/modules/cywfm.ko \
+expectIn "the package with sysrc is in the list" "$root/pkg.log" FreeBSD-bsdconfig
+(NO_SYSRC=1 stageRoot "$WORK/rootNoSysrc") 2> "$WORK/noSysrc.err" && check fail "stageRoot without sysrc stops" || check ok "stageRoot without sysrc stops"
+expectIn "stageRoot names the missing program" "$WORK/noSysrc.err" "did not install /usr/sbin/sysrc"
+for f in firstboot usr/sbin/sysrc etc/fstab etc/rc.conf boot/loader.conf boot/modules/cywfm.ko \
     "boot/firmware/brcmfmac43455-sdio.raspberrypi,5-model-b.bin" \
     usr/local/share/rpibt/firmware/BCM4345C0.hcd \
     etc/rc.d/rpi_modules usr/local/share/freebsd-rpi/boards.sh etc/rc.d/rpi_wifi usr/local/share/freebsd-rpi/wifi.sh \
@@ -88,7 +91,7 @@ echo portskey > "$WORK/keys/pkg/trusted"
 root7=$WORK/root7
 : > "$LOG"
 (stageRoot "$root7") && check ok "stageRoot runs (armv7)" || check fail "stageRoot armv7"
-for f in firstboot etc/fstab etc/rc.conf boot/loader.conf usr/share/doc/freebsd-rpi/licences/README.md; do
+for f in firstboot usr/sbin/sysrc etc/fstab etc/rc.conf boot/loader.conf usr/share/doc/freebsd-rpi/licences/README.md; do
 	expectFile "armv7 root has $f" "$root7/$f"
 done
 for f in boot/modules etc/rc.d/rpi_modules etc/rc.d/rpi_wifi usr/local/sbin/freebsd-rpi-update usr/local/etc/pkg/repos/freebsd-rpi.conf; do

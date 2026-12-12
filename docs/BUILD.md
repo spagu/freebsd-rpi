@@ -94,7 +94,7 @@ All pins are in [scripts/components.conf](../scripts/components.conf).
 
 | Part | Source | Checked by |
 | --- | --- | --- |
-| Base system: `FreeBSD-set-minimal`, `FreeBSD-kernel-generic`, `FreeBSD-ssh`, `FreeBSD-ntp` | pkgbase, `pkg+https://pkg.FreeBSD.org/FreeBSD:<major>:aarch64/base_release_<minor>` | pkg, signing keys `/usr/share/keys/pkgbase-<major>` |
+| Base system: `FreeBSD-set-minimal`, `FreeBSD-kernel-generic`, `FreeBSD-ssh`, `FreeBSD-ntp`, `FreeBSD-bsdconfig` (for `sysrc`) | pkgbase, `pkg+https://pkg.FreeBSD.org/FreeBSD:<major>:aarch64/base_release_<minor>` | pkg, signing keys `/usr/share/keys/pkgbase-<major>` |
 | Kernel sources for the modules: `FreeBSD-src-sys` | same pkgbase repository | pkg |
 | Raspberry Pi firmware (`start*.elf`, `fixup*.dat`, DTBs, overlays) | port `sysutils/rpi-firmware`, `FreeBSD:<major>:aarch64/quarterly` | pkg, keys `/usr/share/keys/pkg` |
 | `u-boot.bin` (Pi 2 v1.2, Pi 3 B, Pi 4, Pi 400, Zero 2 W) | port `sysutils/u-boot-rpi-arm64`, same repository | pkg |

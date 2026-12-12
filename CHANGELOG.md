@@ -25,6 +25,7 @@ All notable changes. Format: [Keep a Changelog](https://keepachangelog.com/en/1.
 
 ### Fixed
 
+- The full image has `sysrc` (#3): `FreeBSD-bsdconfig` (1.1 MiB installed, depends only on `FreeBSD-runtime`) is in `basePackages`; `FreeBSD-set-minimal` leaves it out, and the install steps of the site use `sysrc`. `stageRoot` stops the build when a program of `baseTools` is missing from the root. Lite and micro stay without it.
 - `config.txt`: `core_freq=250` and `core_freq_min=250` for the Pi 3 B and Zero 2 W. With the default core clock some SD cards give CRC errors and the kernel panics before the root is mounted. On a card with an older build add the two lines by hand.
 - The root grows at the first boot: the images had `growfs_enable` but no `/firstboot`, and rc runs `growfs` only while that file exists. On a card with an older build run `service growfs onestart` once.
 - `country` in `wifi.conf` now reaches the kernel: `rpi_wifi` writes `create_args_wlan0="country XX"`, lite and micro create `wlan0` with it (`etc/regdomain.xml` added to both). Before, only `wpa_supplicant.conf` had it and the interface stayed on FCC/US. A code `regdomain.xml` does not know is left out.

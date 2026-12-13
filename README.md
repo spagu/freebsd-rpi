@@ -152,7 +152,7 @@ The driver packages are built from FreeBSD ports. The ports are in [spagu/freebs
 
 ## Releases
 
-The images are on the [releases page](https://github.com/spagu/freebsd-rpi-images/releases) of this repository: `freebsd-rpi-<release>-<n>.img.xz` (full), `freebsd-rpi-lite-...` and `freebsd-rpi-micro-...`, each with its SHA-256. The first release is `v15.1-1`. It also holds the 15.2 images and the armv7 one. The release holds only the latest build of each image. Build 4 of the full 15.1 image booted on a Zero 2 W and joined Wi-Fi from `wifi.conf` **[M]**; the published builds (2026-12-12) grow the root at the first boot and have not been booted yet **[U]**, the armv7 image has never been booted. `make release-images TAG=...` attaches the files of `out/`.
+The images are on the [releases page](https://github.com/spagu/freebsd-rpi-images/releases) of this repository: `freebsd-rpi-<release>-<n>.img.xz` (full), `freebsd-rpi-lite-...` and `freebsd-rpi-micro-...`, each with its SHA-256. The first release is `v15.1-1`. It also holds the 15.2 images and the armv7 one. The release holds only the latest build of each image. Images of FreeBSD 16.0 (snapshots of CURRENT, without the audio and RP1 drivers, never booted) are in the pre-release `v16.0-1`. Build 4 of the full 15.1 image booted on a Zero 2 W and joined Wi-Fi from `wifi.conf` **[M]**; the published builds (2026-12-12) grow the root at the first boot and have not been booted yet **[U]**, the armv7 image has never been booted. `make release-images TAG=...` attaches the files of `out/`.
 
 ## Related
 

@@ -59,6 +59,12 @@ buildRepo() {
 
 echo "$driverRepos" | while read -r repo ref sum targets; do
 	[ -n "$repo" ] || continue
+	case " $driverReposNot " in
+	*" $1:$repo "*)
+		say "$repo: left out for $1 (driverReposNot)"
+		continue
+		;;
+	esac
 	buildRepo "$repo" "$ref" "$sum" "$targets"
 done
 

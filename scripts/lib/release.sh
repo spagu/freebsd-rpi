@@ -13,6 +13,9 @@ supportedReleases="15.1 15.2 16.0"
 # Releases with base packages for armv7 (pkg.FreeBSD.org has no
 # base_release_2 for it yet).
 armv7Releases="15.1"
+# Releases not out yet, built from the snapshots of CURRENT: their packages
+# are in base_latest, latest and kmods_latest, signed with the ports key.
+snapshotReleases="16.0"
 
 # releaseSet RELEASE: check RELEASE and set
 #   relMajor   15
@@ -28,6 +31,8 @@ armv7Releases="15.1"
 #   relAbi     FreeBSD:15:aarch64
 #   relBaseUrl pkg+https://pkg.FreeBSD.org/FreeBSD:15:aarch64/base_release_1
 #   relKmods   kmods_1 (the module repository of this release)
+# A release of snapshotReleases gets base_latest, latest, kmods_latest and
+# the keys of pkg instead.
 # Returns 1 with a message on stderr for a release not in the table.
 releaseSet() {
 	case " $supportedReleases " in
@@ -43,6 +48,16 @@ releaseSet() {
 	relTag=$1
 	relPortsBranch=quarterly
 	relBaseKeys=pkgbase-$relMajor
+	relBaseBranch=base_release_$relMinor
+	relKmods=kmods_$relMinor
+	case " $snapshotReleases " in
+	*" $1 "*)
+		relPortsBranch=latest
+		relBaseKeys=pkg
+		relBaseBranch=base_latest
+		relKmods=kmods_latest
+		;;
+	esac
 	if [ "$relArch" = armv7 ]; then
 		case " $armv7Releases " in
 		*" $1 "*) ;;
@@ -57,6 +72,5 @@ releaseSet() {
 	fi
 	relAbi="FreeBSD:$relMajor:$relArch"
 	relPortsUrl="pkg+https://pkg.FreeBSD.org/$relAbi/$relPortsBranch"
-	relBaseUrl="pkg+https://pkg.FreeBSD.org/$relAbi/base_release_$relMinor"
-	relKmods="kmods_$relMinor"
+	relBaseUrl="pkg+https://pkg.FreeBSD.org/$relAbi/$relBaseBranch"
 }

@@ -86,7 +86,7 @@ Time on the test machine (32 cores, TCG): first boot about 5 minutes, fetch abou
 
 Modules are compiled against the kernel sources of the target release (the `FreeBSD-src-sys` package), not against the host's `/usr/src`, so a 15.1 host can build modules for 15.2. Cross-building modules on amd64 is not tested; the script refuses a non-aarch64 host.
 
-A 15.x host has no pkgbase keys for 16; for 16.0 use a 16 host or copy `/usr/share/keys/pkgbase-16` from the 16.0 release.
+16.0 is not released yet: it is built from the snapshots of CURRENT (`snapshotReleases` in `release.sh`), whose packages are in `base_latest`, `latest` and `kmods_latest` and carry the signature of the ports key (`/usr/share/keys/pkg`), which a 15.x host has. Drivers that do not build against 16 are left out through `driverReposNot` in `components.conf` (today audio and rp1). Once 16.0 is released, take it out of `snapshotReleases`; the host then needs `/usr/share/keys/pkgbase-16`.
 
 ## Where each part comes from
 

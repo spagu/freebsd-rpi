@@ -33,6 +33,13 @@ echo "$driverRepos" | while read -r r _; do
 done > "$WORK/missing"
 expectEq "every driver repository has a port or is pending" 0 "$(wc -l < "$WORK/missing" | tr -d ' ')"
 expectEq "laptop ports are amd64" 3 "$(portRows amd64 | wc -l | tr -d ' ')"
+# driverReposNot: every entry names a supported release and a driver repository.
+. "$REPO/scripts/lib/release.sh"
+for pair in $driverReposNot; do
+	case " $supportedReleases " in *" ${pair%%:*} "*) check ok "driverReposNot $pair: release" ;; *) check fail "driverReposNot $pair: release" ;; esac
+	echo "$driverRepos" | awk -v r="${pair#*:}" '$1 == r { f = 1 } END { exit !f }' &&
+	    check ok "driverReposNot $pair: repository" || check fail "driverReposNot $pair: repository"
+done
 expectEq "driverRepos pins no branch name" 0 "$(echo "$driverRepos" | awk 'NF && $2 == "main"' | wc -l | tr -d ' ')"
 
 portsFixture

@@ -8,6 +8,8 @@
 #   cache/RELEASE/modules/*.ko
 #   cache/RELEASE/firmware/        Wi-Fi files under /boot/firmware names
 #   cache/RELEASE/firmware-bt/     Bluetooth patch files
+#   cache/RELEASE/tools-bt/        Bluetooth programs, rc script and manual pages
+#                                  as the tree under /usr/local
 # Kernel sources come from the FreeBSD-src-sys package of the same release,
 # so a module always matches the kernel of the image.
 #
@@ -36,8 +38,8 @@ say "kernel sources: FreeBSD-src-sys $1"
 kernelSources "$dir"
 sysdir=$ksSysDir
 
-rm -rf "$work" "$dir/modules" "$dir/firmware" "$dir/firmware-bt"
-mkdir -p "$work" "$dir/modules" "$dir/firmware" "$dir/firmware-bt"
+rm -rf "$work" "$dir/modules" "$dir/firmware" "$dir/firmware-bt" "$dir/tools-bt"
+mkdir -p "$work" "$dir/modules" "$dir/firmware" "$dir/firmware-bt" "$dir/tools-bt"
 
 # The source archive of the drivers repository at driversRef (checked by
 # driversSha256, "-" = unpinned), unpacked once.
@@ -82,5 +84,20 @@ done
 say "Bluetooth firmware"
 (cd "$work/src/drivers/bluetooth" && sh tools/fetch-firmware.sh -i -d "$dir/firmware-bt" > /dev/null) ||
     die "Bluetooth firmware failed"
+
+# The Bluetooth programs, the start script and the manual pages of what is
+# built (the pages of the skipped modules are left out).
+say "Bluetooth tools"
+btSrc=$work/src/drivers/bluetooth
+make -C "$btSrc/tools" DESTDIR="$dir/tools-bt" PREFIX=/usr/local install > "$work/bt-tools.log" 2>&1 ||
+    die "Bluetooth tools install failed, see $work/bt-tools.log"
+make -C "$btSrc" DESTDIR="$dir/tools-bt" PREFIX=/usr/local install-man > "$work/bt-man.log" 2>&1 ||
+    die "Bluetooth manual pages failed, see $work/bt-man.log"
+install -d "$dir/tools-bt/etc/rc.d"
+install -m 0555 "$btSrc/rc.d/rpibt" "$dir/tools-bt/etc/rc.d/rpibt"
+for skip in $driverSkip; do rm -f "$dir/tools-bt/share/man/man4/$skip.4.gz"; done
+for tool in $btTools; do
+	[ -x "$dir/tools-bt/sbin/$tool" ] || die "Bluetooth tools: $tool was not built"
+done
 
 say "modules: $(find "$dir/modules" -name '*.ko' -exec basename {} \; | sort | tr '\n' ' ')"

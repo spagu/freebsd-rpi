@@ -141,7 +141,7 @@ line none "HDMI console" -
 line look Bluetooth "ng_h4 loaded, radio not started: no $S/rpibt"
 : > "$S/rpibt"
 run
-line look Bluetooth "ng_h4 loaded, radio not started: service rpibt start"
+line look Bluetooth "ng_h4 loaded, radio not started: set rpibt_* in rc.conf, service rpibt start"
 # After a long uptime the boot lines have left the buffer: the saved boot log answers.
 printf 'mmcsd0: 32GB <SDHC> at mmc0 50.0MHz/4bit/65535-block\nVT(efifb): resolution 1920x1080\n' > "$S/dmesg.boot"
 run

@@ -47,6 +47,9 @@ stageDrivers() {
 	install -m 0555 "$dir"/modules/*.ko "$1/boot/modules/"
 	install -m 0444 "$dir"/firmware/* "$1/boot/firmware/"
 	install -m 0444 "$dir"/firmware-bt/* "$1/usr/local/share/rpibt/firmware/"
+	# Bluetooth programs, the rpibt rc script and the manual pages (tree under /usr/local).
+	mkdir -p "$1/usr/local"
+	cp -R "$dir/tools-bt/." "$1/usr/local/"
 	kldxref "$1/boot/modules"
 	stagePkgRepo "$1"
 	stageUpdateTool "$1"

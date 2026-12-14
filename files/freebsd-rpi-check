@@ -71,8 +71,8 @@ checkWifi() {
 checkBluetooth() {
 	if ngctl list 2> /dev/null | grep -q 'Type: hci '; then row ok Bluetooth "HCI node present"
 	elif loaded ng_h4; then
-		# The start script is part of the Bluetooth driver sources, not of the image.
-		if [ -f "$rpibtScript" ]; then row look Bluetooth "ng_h4 loaded, radio not started: service rpibt start"
+		# The start script comes with the freebsd-rpi-bt-kmod package and the full image.
+		if [ -f "$rpibtScript" ]; then row look Bluetooth "ng_h4 loaded, radio not started: set rpibt_* in rc.conf, service rpibt start"
 		else row look Bluetooth "ng_h4 loaded, radio not started: no $rpibtScript"; fi
 	else row none Bluetooth "ng_h4 not loaded"; fi
 }

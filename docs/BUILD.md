@@ -94,7 +94,7 @@ All pins are in [scripts/components.conf](../scripts/components.conf).
 
 | Part | Source | Checked by |
 | --- | --- | --- |
-| Base system: `FreeBSD-set-minimal`, `FreeBSD-kernel-generic`, `FreeBSD-ssh`, `FreeBSD-ntp`, `FreeBSD-bsdconfig` (for `sysrc`) | pkgbase, `pkg+https://pkg.FreeBSD.org/FreeBSD:<major>:aarch64/base_release_<minor>` | pkg, signing keys `/usr/share/keys/pkgbase-<major>` |
+| Base system: `FreeBSD-set-minimal`, `FreeBSD-kernel-generic`, `FreeBSD-ssh`, `FreeBSD-ntp`, `FreeBSD-bsdconfig` (for `sysrc`), `FreeBSD-bluetooth` and `FreeBSD-bluetooth-lib` (`hccontrol`, `l2ping`, `sdpd`, `hcsecd`, libbluetooth; 0.6 MiB installed) | pkgbase, `pkg+https://pkg.FreeBSD.org/FreeBSD:<major>:aarch64/base_release_<minor>` | pkg, signing keys `/usr/share/keys/pkgbase-<major>` |
 | Kernel sources for the modules: `FreeBSD-src-sys` | same pkgbase repository | pkg |
 | Raspberry Pi firmware (`start*.elf`, `fixup*.dat`, DTBs, overlays) | port `sysutils/rpi-firmware`, `FreeBSD:<major>:aarch64/quarterly` | pkg, keys `/usr/share/keys/pkg` |
 | `u-boot.bin` (Pi 2 v1.2, Pi 3 B, Pi 4, Pi 400, Zero 2 W) | port `sysutils/u-boot-rpi-arm64`, same repository | pkg |
@@ -127,6 +127,7 @@ sh scripts/build-modules.sh 15.1
 2. Downloads the source archive of the drivers repository at `driversRef` once, then for each driver of `driverDirs` runs its make targets in `drivers/<driver>` (`module`, `modules` or `all`, listed in `components.conf`). The log of a failed build is `cache/15.1/drivers/<driver>.log`.
 3. Copies every `.ko` into `cache/15.1/modules/`, except the diagnostic `rpibtmu` and `rpibtuart`.
 4. Wi-Fi firmware for each board (Pi 4, Pi 400, Pi 5, Zero 2 W, Pi 3 B) into `cache/15.1/firmware/` under the names `cywfm` asks for; Bluetooth patch files into `cache/15.1/firmware-bt/`.
+5. The Bluetooth programs (`btTools` in `components.conf`), the `rpibt` rc script and the manual pages of the modules and programs that are built, as a tree under `/usr/local`, into `cache/15.1/tools-bt/`.
 
 ## Step 3: image
 
@@ -135,7 +136,7 @@ sh scripts/build-image.sh 15.1 1
 ```
 
 1. **Licence check**: every component in `licenceComponents` needs its texts in `licences/<name>/` (`LICENCE` or `LICENCE.<part>`) and a section in `licences/README.md`, and `licences/` holds no other directory, or the build stops. The same check alone: `make licences`.
-2. **Root file system** (`work/15.1/root`): pkgbase install with `pkg -r`; `files/fstab`, `files/rc.conf`, `files/loader.conf`; `files/rc.d/rpi_modules` to `/etc/rc.d` (mode 0555) with its library `files/rpi_boards.sh` to `/usr/local/share/freebsd-rpi/boards.sh`; modules to `/boot/modules` (then `kldxref`), Wi-Fi firmware to `/boot/firmware`, Bluetooth firmware to `/usr/local/share/rpibt/firmware`; licences to `/usr/share/doc/freebsd-rpi/licences`; the package repository settings, `freebsd-rpi-update` and `freebsd-rpi-check` (next section).
+2. **Root file system** (`work/15.1/root`): pkgbase install with `pkg -r`; `files/fstab`, `files/rc.conf`, `files/loader.conf`; `files/rc.d/rpi_modules` to `/etc/rc.d` (mode 0555) with its library `files/rpi_boards.sh` to `/usr/local/share/freebsd-rpi/boards.sh`; modules to `/boot/modules` (then `kldxref`), Wi-Fi firmware to `/boot/firmware`, Bluetooth firmware to `/usr/local/share/rpibt/firmware`; the Bluetooth programs, `rpibt` and the manual pages to `/usr/local` (`sbin`, `etc/rc.d`, `share/man`); licences to `/usr/share/doc/freebsd-rpi/licences`; the package repository settings, `freebsd-rpi-update` and `freebsd-rpi-check` (next section).
 3. **Accounts**: as in the stock RPI image, `root` with password `root` and `freebsd` (group wheel) with password `freebsd`. Change both at the first login (see [First login](#first-login)).
 4. **FAT partition** (`work/15.1/efi`): firmware files and overlays as the stock image copies them, `u-boot.bin`, `RPI_EFI.fd` with the Pi 5 device tree of the same UEFI release, the FreeBSD loader as `EFI/BOOT/bootaa64.efi`, [files/config.txt](../files/config.txt), and `licences/`.
 5. **Staged files**: every file of the FAT partition, `/boot/modules`, `/boot/firmware` and `/usr/local/share/rpibt/firmware` must match a line of [licences/manifest](../licences/manifest); the build lists each file that does not and stops (`make licences STAGE=work/15.1` runs it alone).

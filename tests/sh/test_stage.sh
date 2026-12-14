@@ -32,6 +32,10 @@ echo dtb5 > "$dir/uefi/files/bcm2712-rpi-5-b.dtb"
 echo ko > "$dir/modules/cywfm.ko"
 echo fw > "$dir/firmware/brcmfmac43455-sdio.raspberrypi,5-model-b.bin"
 echo bt > "$dir/firmware-bt/BCM4345C0.hcd"
+mkdir -p "$dir/tools-bt/sbin" "$dir/tools-bt/etc/rc.d" "$dir/tools-bt/share/man/man8"
+echo tool > "$dir/tools-bt/sbin/rpibtfw"
+echo rc > "$dir/tools-bt/etc/rc.d/rpibt"
+echo man > "$dir/tools-bt/share/man/man8/rpibt.8.gz"
 
 # Fake repository root: settings files and a licences directory to copy.
 repo=$WORK/repo
@@ -40,7 +44,7 @@ echo entries > "$repo/licences/README.md"
 cp -R "$REPO/files" "$repo/files"
 
 # stageRoot: stub pkg makes a root with a loader; pw and kldxref log.
-stub "$BIN" pkg 'while [ "$1" != -r ] || [ "$3" = FreeBSD-base ]; do shift; done; mkdir -p "$2/etc" "$2/boot" "$2/usr/sbin"; [ -n "${NO_SYSRC:-}" ] || echo sysrc > "$2/usr/sbin/sysrc"; echo efi > "$2/boot/loader.efi"; echo "$*" > "$2/pkg.log"'
+stub "$BIN" pkg 'while [ "$1" != -r ] || [ "$3" = FreeBSD-base ]; do shift; done; mkdir -p "$2/etc" "$2/boot" "$2/usr/sbin"; echo hccontrol > "$2/usr/sbin/hccontrol"; [ -n "${NO_SYSRC:-}" ] || echo sysrc > "$2/usr/sbin/sysrc"; echo efi > "$2/boot/loader.efi"; echo "$*" > "$2/pkg.log"'
 stub "$BIN" kldxref 'echo "kldxref $*" >> "$LOG"'
 stub "$BIN" pw 'echo "pw $*" >> "$LOG"'
 LOG=$WORK/log
@@ -53,11 +57,14 @@ root=$WORK/root
 expectIn "base packages installed" "$root/pkg.log" "$basePackages"
 expectFile "signing keys in the root for pkg" "$root/usr/share/keys/pkgbase-15/trusted"
 expectIn "the package with sysrc is in the list" "$root/pkg.log" FreeBSD-bsdconfig
+expectIn "the Bluetooth base packages are in the list" "$root/pkg.log" "FreeBSD-bluetooth FreeBSD-bluetooth-lib"
+case " $baseTools " in *" usr/sbin/hccontrol "*) check ok "hccontrol is a required base tool" ;; *) check fail "hccontrol is not a required base tool" ;; esac
 (NO_SYSRC=1 stageRoot "$WORK/rootNoSysrc") 2> "$WORK/noSysrc.err" && check fail "stageRoot without sysrc stops" || check ok "stageRoot without sysrc stops"
 expectIn "stageRoot names the missing program" "$WORK/noSysrc.err" "did not install /usr/sbin/sysrc"
 for f in firstboot usr/sbin/sysrc etc/fstab etc/rc.conf boot/loader.conf boot/modules/cywfm.ko \
     "boot/firmware/brcmfmac43455-sdio.raspberrypi,5-model-b.bin" \
-    usr/local/share/rpibt/firmware/BCM4345C0.hcd \
+    usr/local/share/rpibt/firmware/BCM4345C0.hcd usr/sbin/hccontrol \
+    usr/local/sbin/rpibtfw usr/local/etc/rc.d/rpibt usr/local/share/man/man8/rpibt.8.gz \
     etc/rc.d/rpi_modules usr/local/share/freebsd-rpi/boards.sh etc/rc.d/rpi_wifi usr/local/share/freebsd-rpi/wifi.sh \
     usr/share/doc/freebsd-rpi/licences/README.md; do
 	expectFile "root has $f" "$root/$f"

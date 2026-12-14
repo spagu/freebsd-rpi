@@ -76,6 +76,8 @@ Settings in `/etc/rc.conf`: `rpi_modules_enable="YES"` (default in the image), `
 | Pi 3 B | as the Zero 2 W, plus `vchiq` + `bcm2835_audio` |
 | Pi 2 v1.2 (experimental) | `vchiq` + `bcm2835_audio`, `rpitemp`, `rpipower` |
 
+Bluetooth: the image has `ng_h4`, `hccontrol` and the other base Bluetooth tools, the programs `rpibtprobe`, `rpibtfw`, `rpibtpower`, `rpibtattach` and `rpibtatt` in `/usr/local/sbin`, the start script `/usr/local/etc/rc.d/rpibt` and the manual pages (`man rpibt`). The radio is off until you set `rpibt_enable="YES"` and the `rpibt_*` lines of your board in `/etc/rc.conf`; they are in the [driver README](https://github.com/spagu/freebsd-rpi-drivers/tree/main/drivers/bluetooth). The same programs and script come with the `freebsd-rpi-bt-kmod` package.
+
 The model strings matched are `Raspberry Pi 5 Model B`, `4 Model B`, `400`, `Zero 2 W`, `3 Model B` (a prefix match, so the 3 B+ gets the Pi 3 B set) and `2 Model B Rev 1.2` **[U: read on each board; the Pi 3 B set and the exact rp1 module list are not yet booted]**.
 
 ### Pi 2 Model B v1.2 (experimental)

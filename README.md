@@ -90,7 +90,14 @@ The v1.1 (BCM2836) is 32-bit and cannot run this image. It needs the [32-bit ima
 
 ## Wi-Fi at the first boot
 
-Every image has `wifi.conf` at the top of the FAT partition. Put `ssid=` and `password=` of your network in it after writing the card and the board joins that network at boot, so a Zero 2 W comes up without a cable or a screen. Details: [docs/BUILD.md](docs/BUILD.md#wi-fi-at-the-first-boot). Not yet tried on a board **[U]**.
+Every image has `wifi.conf` at the top of the FAT partition. Put `ssid=` and `password=` of your network in it after writing the card and the board joins that network at boot, so a Zero 2 W comes up without a cable or a screen. Details: [docs/BUILD.md](docs/BUILD.md#wi-fi-at-the-first-boot). Works on the full image on a Zero 2 W **[M]**; lite and micro are not tested on a board **[U]**.
+
+## First login
+
+- **Full and armv7 images:** log in on the console as `root` with password `root`, or as `freebsd` with password `freebsd` (group `wheel`; `su` gives root). sshd is on, and its default `PermitRootLogin no` stays, so over ssh use `ssh freebsd@<address>` with the password. Change both passwords at the first login.
+- **Lite and micro images:** the console is a root shell without a password. ssh takes keys only, for root: put your public key in `rpi-lite/authorized_keys` on the FAT partition before the first boot.
+
+Details: [docs/BUILD.md](docs/BUILD.md#first-login).
 
 ## Zero 2 W USB device mode (option)
 
@@ -152,7 +159,7 @@ The driver packages are built from FreeBSD ports. The ports are in [spagu/freebs
 
 ## Releases
 
-The images are on the [releases page](https://github.com/spagu/freebsd-rpi-images/releases) of this repository: `freebsd-rpi-<release>-<n>.img.xz` (full), `freebsd-rpi-lite-...` and `freebsd-rpi-micro-...`, each with its SHA-256. The first release is `v15.1-1`. It also holds the 15.2 images and the armv7 one. The release holds only the latest build of each image. Images of FreeBSD 16.0 (snapshots of CURRENT, without the audio and RP1 drivers, never booted) are in the pre-release `v16.0-1`. Build 4 of the full 15.1 image booted on a Zero 2 W and joined Wi-Fi from `wifi.conf` **[M]**; the published builds (2026-12-12) grow the root at the first boot and have not been booted yet **[U]**, the armv7 image has never been booted. `make release-images TAG=...` attaches the files of `out/`.
+The images are on the [releases page](https://github.com/spagu/freebsd-rpi-images/releases) of this repository: `freebsd-rpi-<release>-<n>.img.xz` (full), `freebsd-rpi-lite-...` and `freebsd-rpi-micro-...`, each with its SHA-256. The first release is `v15.1-1`. It also holds the 15.2 images and the armv7 one. The release holds only the latest build of each image. Images of FreeBSD 16.0 (snapshots of CURRENT, without the audio and RP1 drivers, never booted) are in the pre-release `v16.0-1`. The full 15.1 image (build 9) boots on a Zero 2 W: it joins Wi-Fi from `wifi.conf`, grows the root to the card, loads all 26 modules at 1.0.0 and `freebsd-rpi-check` reports no FAIL **[M]**. The other images are not tested on a board **[U]**; the armv7 image has never been booted. `make release-images TAG=...` attaches the files of `out/`.
 
 ## Related
 

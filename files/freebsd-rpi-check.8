@@ -59,6 +59,16 @@ Mount points searched for the FAT partition, default
 .It Ev RPI_LOADER
 Loader of the base system, default
 .Pa /boot/loader.efi .
+.It Ev RPI_BOOTLOG
+Boot messages, default
+.Pa /var/run/dmesg.boot .
+Read before
+.Xr dmesg 8
+for the SD card and HDMI console rows.
+.It Ev RPI_RPIBT
+Start script of the Bluetooth driver, default
+.Pa /usr/local/etc/rc.d/rpibt .
+The Bluetooth hint names it only when it exists.
 .El
 .Sh EXIT STATUS
 0 without a FAIL line, 1 with at least one, 2 on a usage error.

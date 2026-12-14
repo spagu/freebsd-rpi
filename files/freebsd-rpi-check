@@ -16,13 +16,16 @@
 #
 # Environment (for tests): RPI_DEV (/dev), RPI_LOG (/var/log/messages),
 # RPI_EFI (mount points of the FAT partition, "/boot/efi /boot/msdos"),
-# RPI_LOADER (/boot/loader.efi).
+# RPI_LOADER (/boot/loader.efi), RPI_BOOTLOG (/var/run/dmesg.boot),
+# RPI_RPIBT (/usr/local/etc/rc.d/rpibt).
 # Exit codes: 0 no FAIL, 1 at least one FAIL, 2 usage.
 set -u
 dev=${RPI_DEV:-/dev}
 log=${RPI_LOG:-/var/log/messages}
 efiDirs=${RPI_EFI:-/boot/efi /boot/msdos}
 loader=${RPI_LOADER:-/boot/loader.efi}
+bootLog=${RPI_BOOTLOG:-/var/run/dmesg.boot}
+rpibtScript=${RPI_RPIBT:-/usr/local/etc/rc.d/rpibt}
 fails=0
 
 # row STATUS FUNCTION NOTE
@@ -36,6 +39,10 @@ value() { sysctl -n "$1" 2> /dev/null; }
 
 # loaded MODULE: it is in the kernel as a file.
 loaded() { kldstat -q -n "$1" 2> /dev/null; }
+
+# bootMessages: what attached at boot (the saved boot log, which outlives the
+# kernel buffer) followed by the buffer, so the last match is the newest.
+bootMessages() { cat "$bootLog" 2> /dev/null; dmesg; }
 
 # attached PATTERN: the first device of devinfo that matches the regex.
 attached() { echo "$devices" | grep -Eo "\\b($1)[0-9]+\\b" | head -n 1; }
@@ -63,7 +70,10 @@ checkWifi() {
 
 checkBluetooth() {
 	if ngctl list 2> /dev/null | grep -q 'Type: hci '; then row ok Bluetooth "HCI node present"
-	elif loaded ng_h4; then row look Bluetooth "ng_h4 loaded, radio not started: service rpibt start"
+	elif loaded ng_h4; then
+		# The start script is part of the Bluetooth driver sources, not of the image.
+		if [ -f "$rpibtScript" ]; then row look Bluetooth "ng_h4 loaded, radio not started: service rpibt start"
+		else row look Bluetooth "ng_h4 loaded, radio not started: no $rpibtScript"; fi
 	else row none Bluetooth "ng_h4 not loaded"; fi
 }
 
@@ -99,7 +109,7 @@ checkEthernet() {
 }
 
 checkCard() {
-	ccText=$(dmesg | grep -E '^mmcsd0: .* at mmc' | tail -n 1 | sed -E 's/^mmcsd0: ([^ ]+) .* at mmc[0-9]+ ([^/]+).*/\1, \2/')
+	ccText=$(bootMessages | grep -E '^mmcsd0: .* at mmc' | tail -n 1 | sed -E 's/^mmcsd0: ([^ ]+) .* at mmc[0-9]+ ([^/]+).*/\1, \2/')
 	if dmesg | grep -Eq '^(mmcsd0: Error indicated|bcm_sdhost_.*ERROR)'; then row FAIL "SD card" "errors in dmesg: $ccText"
 	else may ok "SD card" "$ccText"; fi
 }
@@ -174,7 +184,7 @@ may look "Clock output (GPCLK)" "$(attached rpiclk)"
 may look LEDs "$(ls "$dev/led" 2> /dev/null | paste -sd ' ' -)"
 checkCard
 must USB "$(attached usbus)"
-may look "HDMI console" "$(dmesg | sed -En 's/^VT(\([a-z]+\): resolution .*)/vt\1/p; s/^(fb[0-9]+: [0-9]+x[0-9]+)\(.*/\1/p' | tail -n 1)"
+may look "HDMI console" "$(bootMessages | sed -En 's/^VT(\([a-z]+\): resolution .*)/vt\1/p; s/^(fb[0-9]+: [0-9]+x[0-9]+)\(.*/\1/p' | tail -n 1)"
 may look "USB touch screen" "$(attached 'hmt|wmt')"
 may look I2S "$(loaded bcm2835_i2s && echo bcm2835_i2s)"
 may ok "Real-time clock" "$(attached efirtc)"

@@ -33,9 +33,9 @@ export PATH S
 board() {
 	S=$WORK/$1
 	mkdir -p "$S/dev/led" "$S/efi/EFI/BOOT"
-	for f in sysctl kld devinfo wlan ether route-inet route-inet6 gpio ngctl dmesg log dev/sndstat; do : > "$S/$f"; done
+	for f in sysctl kld devinfo wlan ether route-inet route-inet6 gpio ngctl dmesg dmesg.boot log dev/sndstat; do : > "$S/$f"; done
 }
-run() { RPI_DEV=$S/dev RPI_LOG=$S/log RPI_EFI="$S/none $S/efi" RPI_LOADER=$S/loader.efi sh "$tool" "$@" > "$S/out" 2>&1; }
+run() { RPI_DEV=$S/dev RPI_LOG=$S/log RPI_EFI="$S/none $S/efi" RPI_LOADER=$S/loader.efi RPI_BOOTLOG=$S/dmesg.boot RPI_RPIBT=$S/rpibt sh "$tool" "$@" > "$S/out" 2>&1; }
 # line STATUS FUNCTION NOTE: that line is in the output.
 line() { expectIn "$2: $1" "$S/out" "$(printf '%-5s %-24s %s' "$1" "$2" "$3")"; }
 
@@ -137,6 +137,20 @@ line look Bluetooth "ng_h4 loaded, radio not started"
 line none "SoC temperature" "rpitemp not loaded"
 line none Ethernet -
 line none "SD card" -
+line none "HDMI console" -
+line look Bluetooth "ng_h4 loaded, radio not started: no $S/rpibt"
+: > "$S/rpibt"
+run
+line look Bluetooth "ng_h4 loaded, radio not started: service rpibt start"
+# After a long uptime the boot lines have left the buffer: the saved boot log answers.
+printf 'mmcsd0: 32GB <SDHC> at mmc0 50.0MHz/4bit/65535-block\nVT(efifb): resolution 1920x1080\n' > "$S/dmesg.boot"
+run
+line ok "SD card" "32GB, 50.0MHz"
+line look "HDMI console" "vt(efifb): resolution 1920x1080"
+printf 'mmcsd0: Error indicated: 1 Timeout\n' > "$S/dmesg"
+run
+line FAIL "SD card" "errors in dmesg: 32GB, 50.0MHz"
+: > "$S/dmesg.boot"; : > "$S/dmesg"
 echo 'hw.rpitemp.temperature: invalid' > "$S/sysctl"
 printf 'cywfm\n' > "$S/kld"
 run

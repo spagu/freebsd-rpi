@@ -66,9 +66,10 @@ for f in firstboot usr/sbin/sysrc etc/fstab etc/rc.conf boot/loader.conf boot/mo
     usr/local/share/rpibt/firmware/BCM4345C0.hcd usr/sbin/hccontrol \
     usr/local/sbin/rpibtfw usr/local/etc/rc.d/rpibt usr/local/share/man/man8/rpibt.8.gz \
     etc/rc.d/rpi_modules usr/local/share/freebsd-rpi/boards.sh etc/rc.d/rpi_wifi usr/local/share/freebsd-rpi/wifi.sh \
-    usr/share/doc/freebsd-rpi/licences/README.md; do
+    etc/rc.d/rpi_keys usr/local/share/freebsd-rpi/keys.sh usr/share/doc/freebsd-rpi/licences/README.md; do
 	expectFile "root has $f" "$root/$f"
 done
+expectEq "keys rc script is executable, mode 555" 555 "$(stat -c %a "$root/etc/rc.d/rpi_keys" 2> /dev/null || stat -f %Lp "$root/etc/rc.d/rpi_keys")"
 expectEq "rc script is executable, mode 555" 555 "$(stat -c %a "$root/etc/rc.d/rpi_modules" 2> /dev/null || stat -f %Lp "$root/etc/rc.d/rpi_modules")"
 expectIn "rpi_modules enabled in rc.conf" "$root/etc/rc.conf" 'rpi_modules_enable="YES"'
 expectIn "kldxref on the modules" "$LOG" "kldxref $root/boot/modules"
@@ -77,8 +78,10 @@ expectIn "freebsd user" "$LOG" "pw -R $root useradd freebsd -m -G wheel"
 # stageBoot
 efi=$WORK/efi
 (stageBoot "$root" "$efi") && check ok "stageBoot runs" || check fail "stageBoot"
+[ ! -e "$efi/rpi-full" ] && check ok "stageBoot (shared with lite) has no rpi-full" || check fail "stageBoot made rpi-full"
+stageKeysTemplate "$efi"
 for f in $firmwareFiles overlays/mmc.dtbo overlays/disable-bt.dtbo u-boot.bin \
-    RPI_EFI.fd bcm2712-rpi-5-b.dtb EFI/BOOT/bootaa64.efi config.txt wifi.conf licences/README.md; do
+    RPI_EFI.fd bcm2712-rpi-5-b.dtb EFI/BOOT/bootaa64.efi config.txt wifi.conf rpi-full/authorized_keys licences/README.md; do
 	expectFile "FAT has $f" "$efi/$f"
 done
 for s in pi3 pi02; do
@@ -98,7 +101,8 @@ echo portskey > "$WORK/keys/pkg/trusted"
 root7=$WORK/root7
 : > "$LOG"
 (stageRoot "$root7") && check ok "stageRoot runs (armv7)" || check fail "stageRoot armv7"
-for f in firstboot usr/sbin/sysrc etc/fstab etc/rc.conf boot/loader.conf usr/share/doc/freebsd-rpi/licences/README.md; do
+for f in firstboot usr/sbin/sysrc etc/fstab etc/rc.conf boot/loader.conf etc/rc.d/rpi_keys usr/local/share/freebsd-rpi/keys.sh \
+    usr/share/doc/freebsd-rpi/licences/README.md; do
 	expectFile "armv7 root has $f" "$root7/$f"
 done
 for f in boot/modules etc/rc.d/rpi_modules etc/rc.d/rpi_wifi usr/local/sbin/freebsd-rpi-update usr/local/etc/pkg/repos/freebsd-rpi.conf; do
@@ -109,7 +113,8 @@ expectFile "armv7: ports signing keys in the root for pkg" "$root7/usr/share/key
 expectIn "freebsd user (armv7)" "$LOG" "pw -R $root7 useradd freebsd"
 efi7=$WORK/efi7
 (stageBoot "$root7" "$efi7") && check ok "stageBoot runs (armv7)" || check fail "stageBoot armv7"
-for f in $firmwareFilesArmv7 overlays/mmc.dtbo EFI/BOOT/bootarm.efi config.txt licences/README.md; do
+stageKeysTemplate "$efi7"
+for f in $firmwareFilesArmv7 overlays/mmc.dtbo EFI/BOOT/bootarm.efi config.txt rpi-full/authorized_keys licences/README.md; do
 	expectFile "armv7 FAT has $f" "$efi7/$f"
 done
 expectEq "u-boot of the Pi 2" uboot2 "$(cat "$efi7/u-boot.bin")"

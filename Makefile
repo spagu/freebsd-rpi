@@ -26,7 +26,7 @@ RELEASE ?= 15.1
 BUILD ?= 1
 ARCH ?= aarch64
 USB_DEVICE ?= off
-SCRIPTS = scripts/*.sh scripts/lib/*.sh scripts/vm/*.sh tests/run.sh tests/sh/*.sh files/rpi_boards.sh files/rpi_wifi.sh files/rc.d/rpi_modules files/rc.d/rpi_wifi files/lite/rc files/lite/console-login files/freebsd-rpi-update files/freebsd-rpi-check
+SCRIPTS = scripts/*.sh scripts/lib/*.sh scripts/vm/*.sh tests/run.sh tests/sh/*.sh files/rpi_boards.sh files/rpi_wifi.sh files/rc.d/rpi_modules files/rc.d/rpi_wifi files/rpi_keys.sh files/rc.d/rpi_keys files/lite/rc files/lite/console-login files/freebsd-rpi-update files/freebsd-rpi-check
 
 help:
 	@sed -n '3,22p' Makefile | sed 's/^# *//'

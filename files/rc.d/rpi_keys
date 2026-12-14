@@ -1,0 +1,45 @@
+#!/bin/sh
+# SPDX-License-Identifier: BSD-2-Clause
+#
+# Copyright (c) 2026 The freebsd-rpi authors
+
+# PROVIDE: rpi_keys
+# REQUIRE: FILESYSTEMS
+# BEFORE: sshd
+# KEYWORD: firstboot nojail
+
+# At the first boot only (while /firstboot exists) adds the ssh public keys
+# of rpi-full/authorized_keys on the FAT partition to
+# ~freebsd/.ssh/authorized_keys (checks and logic in
+# /usr/local/share/freebsd-rpi/keys.sh).  sshd settings are not touched: root
+# still cannot log in over ssh.  The file on the card is left as it is.  A
+# missing file, or the template without a key, changes nothing.
+#
+# rpi_keys_enable="YES"      run at the first boot (default in the image)
+# rpi_keys_user="freebsd"    the account that gets the keys
+# rpi_keys_file="/boot/efi/rpi-full/authorized_keys"
+
+# The settings below are read by rc.subr.
+# shellcheck disable=SC2034
+# shellcheck source=/dev/null
+. /etc/rc.subr
+
+name=rpi_keys
+rcvar=rpi_keys_enable
+start_cmd=rpiKeysStart
+stop_cmd=:
+
+rpiKeysStart() {
+	# shellcheck source=files/rpi_keys.sh
+	. /usr/local/share/freebsd-rpi/keys.sh
+	# A refused file is reported and the boot goes on.
+	# shellcheck disable=SC2154 # set by load_rc_config
+	keysSetup "$rpi_keys_file" "$rpi_keys_user" "$rpi_keys_passwd" 2>&1 |
+		while IFS= read -r rkLine; do echo "rpi_keys: $rkLine"; done
+	return 0
+}
+
+load_rc_config $name
+: "${rpi_keys_enable:=NO}" "${rpi_keys_user:=freebsd}" "${rpi_keys_file:=/boot/efi/rpi-full/authorized_keys}"
+: "${rpi_keys_passwd:=/etc/passwd}"
+run_rc_command "$@"

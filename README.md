@@ -96,7 +96,7 @@ Every image has `wifi.conf` at the top of the FAT partition. Put `ssid=` and `pa
 
 ## First login
 
-- **Full and armv7 images:** log in on the console as `root` with password `root`, or as `freebsd` with password `freebsd` (group `wheel`; `su` gives root). sshd is on, and its default `PermitRootLogin no` stays, so over ssh use `ssh freebsd@<address>` with the password. Change both passwords at the first login.
+- **Full and armv7 images:** log in on the console as `root` with password `root`, or as `freebsd` with password `freebsd` (group `wheel`; `su` gives root). sshd is on and refuses root, so over ssh use `ssh freebsd@<address>`. To log in with a key instead of the password, paste your public key (the `.pub` file) into `rpi-full/authorized_keys` on the FAT partition before the first boot; it is added for `freebsd` at that boot only (not tested on a board **[U]**). Change both passwords at the first login.
 - **Lite and micro images:** the console is a root shell without a password. ssh takes keys only, for root: put your public key in `rpi-lite/authorized_keys` on the FAT partition before the first boot.
 
 Details: [docs/BUILD.md](docs/BUILD.md#first-login).

@@ -1,0 +1,4 @@
+# ssh public keys for the user freebsd, read once at the first boot.
+# Paste one public key per line (the contents of ~/.ssh/id_ed25519.pub or
+# another .pub file), then: ssh freebsd@<address>
+# Only plain keys are taken; never put a private key here.

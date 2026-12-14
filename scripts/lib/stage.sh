@@ -9,8 +9,8 @@
 # Sourced: its variables are set or used by the caller.
 # shellcheck disable=SC2034,SC2154
 
-# stageRoot ROOT: base system, settings, users, licences and, except in the
-# armv7 image, the drivers.
+# stageRoot ROOT: base system, settings, users, the first-boot ssh keys
+# script, licences and, except in the armv7 image, the drivers.
 stageRoot() {
 	pkgRootPrepare "$dir" "$1"
 	# shellcheck disable=SC2086 # one word per package
@@ -24,6 +24,10 @@ stageRoot() {
 	mkdir -p "$1/boot/efi"
 	# rc runs growfs (KEYWORD: firstboot) only while this file exists, then removes it.
 	: > "$1/firstboot"
+	# ssh keys from rpi-full/authorized_keys on the FAT partition, first boot only.
+	mkdir -p "$1/etc/rc.d" "$1/usr/local/share/freebsd-rpi"
+	install -m 0555 "$repo/files/rc.d/rpi_keys" "$1/etc/rc.d/rpi_keys"
+	install -m 0444 "$repo/files/rpi_keys.sh" "$1/usr/local/share/freebsd-rpi/keys.sh"
 	[ "$relArch" = armv7 ] || stageDrivers "$1"
 	# Same accounts as the stock FreeBSD RPI image: change both passwords.
 	echo root | pw -R "$1" usermod root -h 0
@@ -85,6 +89,13 @@ stageBoot() {
 	install -m 0644 "$repo/files/config.txt" "$2/config.txt"
 	install -m 0644 "$repo/files/wifi.conf" "$2/wifi.conf"
 	cp -R "$repo/licences" "$2/licences"
+}
+
+# stageKeysTemplate BOOT: the empty rpi-full/authorized_keys read by rpi_keys
+# (full and armv7 images; lite and micro read rpi-lite/authorized_keys).
+stageKeysTemplate() {
+	mkdir -p "$1/rpi-full"
+	install -m 0644 "$repo/files/authorized_keys" "$1/rpi-full/authorized_keys"
 }
 
 # stageBootArmv7 ROOT BOOT: the FAT partition of the 32-bit image, as the

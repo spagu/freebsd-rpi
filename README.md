@@ -166,6 +166,10 @@ The images are on the [releases page](https://github.com/spagu/freebsd-rpi-image
 - Site: https://freebsd.tradik.com/rpi/
 - Drivers: [spagu/freebsd-rpi-drivers](https://github.com/spagu/freebsd-rpi-drivers) (Wi-Fi, Bluetooth, audio, SoC, RP1, fan).
 
+## Support
+
+The images are free to use. Sponsors are welcome: [buymeacoffee.com/spagu](https://buymeacoffee.com/spagu) and [thanks.dev/spagu](https://thanks.dev/spagu).
+
 ## Licence
 
 BSD 2-Clause, see [LICENSE](LICENSE).

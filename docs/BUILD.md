@@ -74,7 +74,7 @@ A `make vm-shell` that is already running a VM is reused by a second `vmctl.sh s
 | `VM_DIR`, `OUT` | `./vm`, `./out` | where the VM disk and the result live |
 | `VM_BASE_URL` | download.freebsd.org VM-IMAGES | mirror of the VM images |
 
-Time on the test machine (32 cores, TCG): first boot about 5 minutes, fetch about 3, modules about 25 (the six driver repositories compile under emulation), image under 5. A second run skips the downloads. Needs about 8 GB of memory and 10 GB of disk beyond the cache.
+Time on the test machine (32 cores, TCG): first boot about 5 minutes, fetch about 3, modules about 25 (the six drivers compile under emulation), image under 5. A second run skips the downloads. Needs about 8 GB of memory and 10 GB of disk beyond the cache.
 
 ## Hosts
 
@@ -99,11 +99,11 @@ All pins are in [scripts/components.conf](../scripts/components.conf).
 | Raspberry Pi firmware (`start*.elf`, `fixup*.dat`, DTBs, overlays) | port `sysutils/rpi-firmware`, `FreeBSD:<major>:aarch64/quarterly` | pkg, keys `/usr/share/keys/pkg` |
 | `u-boot.bin` (Pi 2 v1.2, Pi 3 B, Pi 4, Pi 400, Zero 2 W) | port `sysutils/u-boot-rpi-arm64`, same repository | pkg |
 | `RPI_EFI.fd` and `bcm2712-rpi-5-b.dtb` (Pi 5) | `worproject/rpi5-uefi` release v0.3, `RPi5_UEFI_Release_v0.3.zip` | SHA-256 in `components.conf` |
-| Driver modules | `spagu/freebsd-rpi-{wifi,bt,audio,soc,rp1,fan}`, source archive at the pinned ref | built from source; archive SHA-256 in `components.conf` |
-| Wi-Fi firmware | `tools/fetch-firmware.sh` of freebsd-rpi-wifi, one set per board | SHA-256 in that repository |
-| Bluetooth firmware | `tools/fetch-firmware.sh` of freebsd-rpi-bt | SHA-256 in that repository |
+| Driver modules | `drivers/{wifi,bluetooth,audio,soc,rp1,fan}` of `spagu/freebsd-rpi-drivers`, one source archive at the pinned ref | built from source; archive SHA-256 in `components.conf` |
+| Wi-Fi firmware | `drivers/wifi/tools/fetch-firmware.sh`, one set per board | SHA-256 in `drivers/wifi/tools/firmware.list` |
+| Bluetooth firmware | `drivers/bluetooth/tools/fetch-firmware.sh` | SHA-256 in `drivers/bluetooth/tools/firmware.list` |
 
-`driverRepos` in `components.conf` has one line per repository: `repository ref sha256 make-targets`. A repository with a release tag is pinned to it, and `build-modules.sh` checks the source archive against the SHA-256 (`sha256sum` of `https://github.com/spagu/<repository>/archive/<tag>.tar.gz`); a mismatch stops the build. Pinned now: `freebsd-rpi-wifi` v0.22.20, `freebsd-rpi-rp1` v0.1.0. The others have no tag yet and stay on `main` with sha256 `-`: not checked, not reproducible, and `build-modules.sh` warns. A ref of `main` is not allowed in a release image: `RELEASE_BUILD=1 make modules RELEASE=15.1` stops on any unpinned ref.
+`driversRepo`, `driversRef` and `driversSha256` in `components.conf` name the one drivers repository, its release tag and the SHA-256 of its source archive (`sha256sum` of `https://github.com/spagu/freebsd-rpi-drivers/archive/<tag>.tar.gz`); `build-modules.sh` checks the archive against it, and a mismatch stops the build. `driverDirs` has one line per driver: `driver make-targets`. The pinned ref is `v1.0.0`. A ref of `main` is not allowed in a release image: `RELEASE_BUILD=1 make modules RELEASE=15.1` stops on a sha256 of `-`. The ports pin the same tag; `scripts/check-ports.sh` compares them.
 
 ## Step 1: fetch
 
@@ -124,7 +124,7 @@ sh scripts/build-modules.sh 15.1
 ```
 
 1. Installs `FreeBSD-src-sys` of 15.1 into `cache/15.1/src`; `SYSDIR` points there. `pkg -r ROOT` looks for the signing keys and the catalogue under ROOT, so `pkgRootPrepare` (`scripts/lib/common.sh`) first copies `/usr/share/keys/pkgbase-<major>` into ROOT and runs `pkg update -r FreeBSD-base` there; the image root is prepared the same way.
-2. For each driver repository: downloads the source at its ref and runs its make targets (`module`, `modules` or `all`, listed in `components.conf`). The log of a failed build is `cache/15.1/drivers/<repo>.log`.
+2. Downloads the source archive of the drivers repository at `driversRef` once, then for each driver of `driverDirs` runs its make targets in `drivers/<driver>` (`module`, `modules` or `all`, listed in `components.conf`). The log of a failed build is `cache/15.1/drivers/<driver>.log`.
 3. Copies every `.ko` into `cache/15.1/modules/`, except the diagnostic `rpibtmu` and `rpibtuart`.
 4. Wi-Fi firmware for each board (Pi 4, Pi 400, Pi 5, Zero 2 W, Pi 3 B) into `cache/15.1/firmware/` under the names `cywfm` asks for; Bluetooth patch files into `cache/15.1/firmware-bt/`.
 

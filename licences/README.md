@@ -57,15 +57,15 @@ The summaries below are a reading of the texts, not legal advice. The texts deci
 ## Wi-Fi firmware: `licences/wifi-firmware/`
 
 - Files: `/boot/firmware/brcmfmac*` (code, NVRAM and regulatory files of the CYW43455, CYW43456, 43436s and 43430 chips).
-- Version: `RPi-Distro/firmware-nonfree` commit `b1833f18a816cf8fd73ca86e27f9eecea11bf991`, as pinned in `tools/firmware.list` of `spagu/freebsd-rpi-wifi`; the list also holds the SHA-256 of every file.
-- Source: `firmware/LICENCE.cypress` and `firmware/LICENCE.synaptics` of `spagu/freebsd-rpi-wifi` commit `3cc50988364773ccc48b46eb02f903d3b8c7dffb`, copied word for word from `debian/copyright` of the commit above (that repository's `firmware/README.md` maps each file to its licence).
+- Version: `RPi-Distro/firmware-nonfree` commit `b1833f18a816cf8fd73ca86e27f9eecea11bf991`, as pinned in `drivers/wifi/tools/firmware.list` of `spagu/freebsd-rpi-drivers`; the list also holds the SHA-256 of every file.
+- Source: `firmware/LICENCE.cypress` and `firmware/LICENCE.synaptics` of `drivers/wifi` in `spagu/freebsd-rpi-drivers` tag `v1.0.0`, copied word for word from `debian/copyright` of the commit above (`drivers/wifi/firmware/README.md` maps each file to its licence).
 - Licence: Cypress and Synaptics end user licence agreements, `LICENCE.cypress`, `LICENCE.synaptics`. Redistribution in object code form only, unmodified, only for use with the licensor's chips; no reverse engineering.
 
 ## Bluetooth firmware: `licences/bt-firmware/`
 
 - Files: `/usr/local/share/rpibt/firmware/*.hcd` (and the licence file the fetch script installs beside them).
-- Version: `RPi-Distro/bluez-firmware` commit `924fde7d1f0613d796e4512ac44ac33e4b91c4e3`, as pinned in `tools/firmware.list` of `spagu/freebsd-rpi-bt`.
-- Source: `firmware/LICENCE.cypress` of `spagu/freebsd-rpi-bt` commit `d78736827ce41e4c38c880f96849cd4c45f96db2`, copied word for word from `debian/copyright` of the commit above.
+- Version: `RPi-Distro/bluez-firmware` commit `924fde7d1f0613d796e4512ac44ac33e4b91c4e3`, as pinned in `drivers/bluetooth/tools/firmware.list` of `spagu/freebsd-rpi-drivers`.
+- Source: `firmware/LICENCE.cypress` of `drivers/bluetooth` in `spagu/freebsd-rpi-drivers` tag `v1.0.0`, copied word for word from `debian/copyright` of the commit above.
 - Licence: Cypress end user licence agreement, `LICENCE.cypress`. Same terms as the Wi-Fi firmware.
 
 ## GPL sources

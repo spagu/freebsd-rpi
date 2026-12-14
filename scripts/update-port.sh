@@ -8,7 +8,7 @@
 # tagging the driver: it rewrites DISTVERSION and GH_TAGNAME in
 # <category>/<port>/Makefile and the distinfo (SHA-256 and SIZE of the GitHub
 # archive the ports framework fetches), then prints what is left to do here:
-# portsCommit of scripts/ports.conf and the driverRepos ref.
+# portsCommit of scripts/ports.conf and the driversRef of components.conf.
 #
 #   scripts/update-port.sh [-C checkout] -p category/port REF [VERSION]
 #
@@ -64,4 +64,4 @@ sed -e "s|^DISTVERSION=.*|DISTVERSION=	$version|" -e "s|^GH_TAGNAME=.*|GH_TAGNAM
 mv "$mk.new" "$mk"
 say "$port: $ref, distinfo rewritten"
 echo "ports.conf:      commit and push the ports repository, then portsCommit=<that commit>, portsSum from assemble-ports.sh -s"
-echo "components.conf: $project $ref $(sha256Of "$tmp/$name") <make targets>   (driverRepos, if the project is one)"
+echo "components.conf: driversRef=$ref driversSha256=$(sha256Of "$tmp/$name")   (if the project is driversRepo)"

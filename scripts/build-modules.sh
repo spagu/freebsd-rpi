@@ -3,7 +3,7 @@
 #
 # Copyright (c) 2026 The freebsd-rpi authors
 #
-# Build the driver modules of the freebsd-rpi-* repositories for one FreeBSD
+# Build the driver modules of the drivers repository (components.conf) for one FreeBSD
 # release and collect them, with their firmware, in the cache:
 #   cache/RELEASE/modules/*.ko
 #   cache/RELEASE/firmware/        Wi-Fi files under /boot/firmware names
@@ -14,7 +14,7 @@
 #   scripts/build-modules.sh RELEASE
 #
 # Environment: CACHE (default ./cache); RELEASE_BUILD=1 stops on a driver
-# ref without a SHA-256 in components.conf (release images must be pinned).  Runs on FreeBSD arm64 (a Pi 5 or
+# drivers ref without a SHA-256 in components.conf (release images must be pinned).  Runs on FreeBSD arm64 (a Pi 5 or
 # any aarch64 host); run scripts/fetch.sh RELEASE first.
 set -eu
 here=$(cd "$(dirname "$0")" && pwd)
@@ -39,44 +39,48 @@ sysdir=$ksSysDir
 rm -rf "$work" "$dir/modules" "$dir/firmware" "$dir/firmware-bt"
 mkdir -p "$work" "$dir/modules" "$dir/firmware" "$dir/firmware-bt"
 
-# buildRepo NAME REF SHA256 TARGETS: download the source at REF (checked by
-# SHA256, "-" = unpinned), run the targets.
-buildRepo() {
-	say "$1 at $2: make $4"
-	fetchSource "https://github.com/$driverOwner/$1/archive/$2.tar.gz" "$work/$1.tar.gz" "$3"
-	mkdir -p "$work/$1"
-	tar -xzf "$work/$1.tar.gz" -C "$work/$1" --strip-components 1
-	for target in $(echo "$4" | tr ',' ' '); do
-		make -C "$work/$1" SYSDIR="$sysdir" "$target" > "$work/$1.log" 2>&1 ||
+# The source archive of the drivers repository at driversRef (checked by
+# driversSha256, "-" = unpinned), unpacked once.
+say "$driversRepo at $driversRef"
+fetchSource "https://github.com/$driverOwner/$driversRepo/archive/$driversRef.tar.gz" "$work/src.tar.gz" "$driversSha256"
+mkdir -p "$work/src"
+tar -xzf "$work/src.tar.gz" -C "$work/src" --strip-components 1
+
+# buildDriver DIR TARGETS: run the make targets in drivers/DIR (the drivers
+# reach common/ and VERSION of the archive by relative path).
+buildDriver() {
+	say "$1: make $2"
+	for target in $(echo "$2" | tr ',' ' '); do
+		make -C "$work/src/drivers/$1" SYSDIR="$sysdir" "$target" > "$work/$1.log" 2>&1 ||
 		    die "$1: make $target failed, see $work/$1.log"
 	done
-	find "$work/$1" -name '*.ko' | while read -r ko; do
+	find "$work/src/drivers/$1" -name '*.ko' | while read -r ko; do
 		name=$(basename "$ko" .ko)
 		case " $driverSkip " in *" $name "*) continue ;; esac
 		install -m 0555 "$ko" "$dir/modules/$name.ko"
 	done
 }
 
-echo "$driverRepos" | while read -r repo ref sum targets; do
-	[ -n "$repo" ] || continue
+echo "$driverDirs" | while read -r driver targets; do
+	[ -n "$driver" ] || continue
 	case " $driverReposNot " in
-	*" $1:$repo "*)
-		say "$repo: left out for $1 (driverReposNot)"
+	*" $1:$driver "*)
+		say "$driver: left out for $1 (driverReposNot)"
 		continue
 		;;
 	esac
-	buildRepo "$repo" "$ref" "$sum" "$targets"
+	buildDriver "$driver" "$targets"
 done
 
 say "Wi-Fi firmware"
 echo "$wifiFirmware" | while read -r board chip; do
 	[ -n "$board" ] || continue
-	sh "$work/freebsd-rpi-wifi/tools/fetch-firmware.sh" -d "$dir/firmware" -b "$board" -c "$chip" > /dev/null ||
+	sh "$work/src/drivers/wifi/tools/fetch-firmware.sh" -d "$dir/firmware" -b "$board" -c "$chip" > /dev/null ||
 	    die "Wi-Fi firmware failed: $board $chip"
 done
 
 say "Bluetooth firmware"
-(cd "$work/freebsd-rpi-bt" && sh tools/fetch-firmware.sh -i -d "$dir/firmware-bt" > /dev/null) ||
+(cd "$work/src/drivers/bluetooth" && sh tools/fetch-firmware.sh -i -d "$dir/firmware-bt" > /dev/null) ||
     die "Bluetooth firmware failed"
 
 say "modules: $(find "$dir/modules" -name '*.ko' -exec basename {} \; | sort | tr '\n' ' ')"

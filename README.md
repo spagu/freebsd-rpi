@@ -157,7 +157,7 @@ The images are on the [releases page](https://github.com/spagu/freebsd-rpi-image
 ## Related
 
 - Site: https://freebsd.tradik.com/rpi/
-- Drivers: freebsd-rpi-wifi, freebsd-rpi-bt, freebsd-rpi-audio, freebsd-rpi-soc, freebsd-rpi-rp1, freebsd-rpi-fan.
+- Drivers: [spagu/freebsd-rpi-drivers](https://github.com/spagu/freebsd-rpi-drivers) (Wi-Fi, Bluetooth, audio, SoC, RP1, fan).
 
 ## Licence
 

@@ -58,32 +58,32 @@ stub() {
 # portsFixture: a copy of the scripts in $WORK/s with a small components.conf
 # and ports.conf (writeConf SUM rewrites them), and the archive of a ports
 # repository in $WORK/serve named by its commit c1 (sum sumA) that holds
-# net/a-kmod (driver repoA at a tag) and audio/b-kmod (repoB at commit c2).
+# net/a-kmod (driver folder a) and audio/b-kmod (folder b) of the drivers
+# repository "mono" at the tag v1.0.0.
 # Needs a "fetch" stub of the test.
 portsFixture() {
 	mkdir -p "$WORK/s/lib" "$WORK/serve" "$WORK/bin"
 	cp "$REPO"/scripts/*.sh "$WORK/s/"
 	cp "$REPO"/scripts/lib/*.sh "$WORK/s/lib/"
 	c1=1111111111111111111111111111111111111111
-	c2=2222222222222222222222222222222222222222
-	# mkPort ORIGIN REPO TAG: the port ORIGIN of driver REPO in the tree.
+	# mkPort ORIGIN DRIVER: the port ORIGIN that builds drivers/DRIVER of mono.
 	mkPort() {
 		d=$WORK/src/overlay-$c1/$1
 		mkdir -p "$d"
-		printf 'PORTNAME=\t%s\nDISTVERSION=\t1.0.0\nGH_PROJECT=\t%s\nGH_TAGNAME=\t%s\n' "${1#*/}" "$2" "$3" > "$d/Makefile"
-		printf 'SHA256 (spagu-%s-1.0.0-%s_GH0.tar.gz) = x\nSIZE (spagu-%s-1.0.0-%s_GH0.tar.gz) = 1\n' "$2" "$3" "$2" "$3" > "$d/distinfo"
+		printf 'PORTNAME=\t%s\nDISTVERSION=\t1.0.0\nGH_PROJECT=\tmono\nGH_TAGNAME=\tv1.0.0\nWRKSRC_SUBDIR=\tdrivers/%s\n' "${1#*/}" "$2" > "$d/Makefile"
+		printf 'SHA256 (spagu-mono-1.0.0-v1.0.0_GH0.tar.gz) = x\nSIZE (spagu-mono-1.0.0-v1.0.0_GH0.tar.gz) = 1\n' > "$d/distinfo"
 		printf '/%%%%KMODDIR%%%%/%s.ko\n' "$2" > "$d/pkg-plist"
 	}
-	mkPort net/a-kmod repoA v1.0.0
-	mkPort audio/b-kmod repoB $c2
+	mkPort net/a-kmod a
+	mkPort audio/b-kmod b
 	echo readme > "$WORK/src/overlay-$c1/README.md"
 	tar -czf "$WORK/serve/$c1" -C "$WORK/src" "overlay-$c1"
 	sumA=$(sha256Of "$WORK/serve/$c1")
 	# writeConf SUM: components.conf and ports.conf of the fixture.
 	writeConf() {
-		printf 'driverOwner=spagu\ndriverRepos="\nrepoA v1.0.0 - module\nrepoB %s - module\n"\ndriverSkip="skipme"\n' \
-		    "$c2" > "$WORK/s/components.conf"
-		printf 'portsRepo=overlay\nportsCommit=%s\nportsSum=%s\nports="\nnet/a-kmod repoA aarch64\naudio/b-kmod repoB amd64\n"\nportsPending=""\n' \
+		printf 'driverOwner=spagu\ndriversRepo=mono\ndriversRef=v1.0.0\ndriverDirs="\na module\nb module\n"\ndriverSkip="skipme"\n' \
+		    > "$WORK/s/components.conf"
+		printf 'portsRepo=overlay\nportsCommit=%s\nportsSum=%s\nports="\nnet/a-kmod a aarch64\naudio/b-kmod b amd64\n"\n' \
 		    "$c1" "$1" > "$WORK/s/ports.conf"
 		printf 'portsGitUrl=https://example.invalid/ports.git\nportsBranch=2099Q1\n' >> "$WORK/s/ports.conf"
 	}

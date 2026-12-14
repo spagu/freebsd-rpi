@@ -13,7 +13,7 @@ mktmp
 S=$REPO/scripts
 
 # The real list: the overlay commit is a full id, arches known, every driver repository
-# has a port or is named in portsPending, GitHub names match driverRepos.
+# has a port, the driver folders of the ports match driverDirs.
 # shellcheck source=../../scripts/components.conf
 . "$S/components.conf"
 # shellcheck source=../../scripts/ports.conf
@@ -26,21 +26,22 @@ expectEq "the overlay commit is 40 hex" 1 "$(echo "$portsCommit" | grep -Ec '^[0
 expectEq "the overlay sum is 64 hex" 1 "$(echo "$portsSum" | grep -Ec '^[0-9a-f]{64}$')"
 expectEq "origins are category/port" 0 "$(portRows "" | awk '$1 !~ /^[a-z]+\/[A-Za-z0-9_-]+$/' | wc -l | tr -d ' ')"
 expectEq "arches are aarch64 or amd64" 0 "$(portRows "" | awk '$3 != "aarch64" && $3 != "amd64"' | wc -l | tr -d ' ')"
-echo "$driverRepos" | while read -r r _; do
+echo "$driverDirs" | while read -r r _; do
 	[ -n "$r" ] || continue
-	case " $portsPending " in *" $r "*) continue ;; esac
 	[ -n "$(portRows aarch64 | awk -v r="$r" '$2 == r')" ] || echo "no port: $r"
 done > "$WORK/missing"
-expectEq "every driver repository has a port or is pending" 0 "$(wc -l < "$WORK/missing" | tr -d ' ')"
+expectEq "every driver has a port" 0 "$(wc -l < "$WORK/missing" | tr -d ' ')"
 expectEq "laptop ports are amd64" 3 "$(portRows amd64 | wc -l | tr -d ' ')"
-# driverReposNot: every entry names a supported release and a driver repository.
+# driverReposNot: every entry names a supported release and a driver.
 . "$REPO/scripts/lib/release.sh"
 for pair in $driverReposNot; do
 	case " $supportedReleases " in *" ${pair%%:*} "*) check ok "driverReposNot $pair: release" ;; *) check fail "driverReposNot $pair: release" ;; esac
-	echo "$driverRepos" | awk -v r="${pair#*:}" '$1 == r { f = 1 } END { exit !f }' &&
-	    check ok "driverReposNot $pair: repository" || check fail "driverReposNot $pair: repository"
+	echo "$driverDirs" | awk -v r="${pair#*:}" '$1 == r { f = 1 } END { exit !f }' &&
+	    check ok "driverReposNot $pair: driver" || check fail "driverReposNot $pair: driver"
 done
-expectEq "driverRepos pins no branch name" 0 "$(echo "$driverRepos" | awk 'NF && $2 == "main"' | wc -l | tr -d ' ')"
+expectEq "driversRef is no branch name" 0 "$(echo "$driversRef" | grep -Ec '^(main|master)$')"
+expectEq "driversSha256 is 64 hex" 1 "$(echo "$driversSha256" | grep -Ec '^[0-9a-f]{64}$')"
+expectEq "every driver folder has a make target" 0 "$(echo "$driverDirs" | awk 'NF && NF != 2' | wc -l | tr -d ' ')"
 
 portsFixture
 stub "$WORK/bin" fetch 'cp "$WORK/serve/$(basename "$4")" "$3"'
@@ -84,15 +85,17 @@ case $out in *"GH_TAGNAME is 'v0.9.0'"*) check ok "tag mismatch found" ;; *) che
 case $out in *"distinfo has no SHA256"*) check ok "distinfo without the archive found" ;; *) check fail "distinfo: $out" ;; esac
 printf 'GH_TAGNAME=\tv1.0.0\n' >> "$WORK/ov/net/a-kmod/Makefile"
 sed -i.bak 's|^GH_TAGNAME=\tv0.9.0||' "$WORK/ov/net/a-kmod/Makefile"
+sed -i.bak -e 's|^GH_PROJECT=.*|GH_PROJECT=\tother|' -e 's|^WRKSRC_SUBDIR=.*|WRKSRC_SUBDIR=\tdrivers/x|' "$WORK/ov/net/a-kmod/Makefile"
+run "$WORK/s/check-ports.sh" "$WORK/ov"
+case $out in *"GH_PROJECT is 'other'"*) check ok "project mismatch found" ;; *) check fail "project: $out" ;; esac
+case $out in *"WRKSRC_SUBDIR is 'drivers/x', expected 'drivers/a'"*) check ok "subdirectory mismatch found" ;; *) check fail "subdir: $out" ;; esac
+sed -i.bak -e 's|^GH_PROJECT=.*|GH_PROJECT=\tmono|' -e 's|^WRKSRC_SUBDIR=.*|WRKSRC_SUBDIR=\tdrivers/a|' "$WORK/ov/net/a-kmod/Makefile"
 echo '/%%KMODDIR%%/skipme.ko' >> "$WORK/ov/net/a-kmod/pkg-plist"
 run "$WORK/s/check-ports.sh" "$WORK/ov"
 case $out in *"skipped module skipme"*) check ok "skipped module in plist found" ;; *) check fail "skip: $out" ;; esac
 rm -rf "$WORK/ov/audio"
 run "$WORK/s/check-ports.sh" "$WORK/ov"
-case $out in *"repoB: no port"*) check ok "missing port found" ;; *) check fail "missing: $out" ;; esac
-echo 'portsPending="repoB"' >> "$WORK/s/ports.conf"
-run "$WORK/s/check-ports.sh" "$WORK/ov"
-case $out in *"repoB"*) check fail "pending repository checked: $out" ;; *) check ok "portsPending skipped" ;; esac
+case $out in *"b: no port"*) check ok "missing port found" ;; *) check fail "missing: $out" ;; esac
 run "$WORK/s/check-ports.sh"
 expectEq "check-ports needs the overlay" 1 "$status"
 
@@ -114,7 +117,7 @@ want=$(sha256Of "$WORK/serve/v1.1.0")
 expectIn "distinfo sha256 (name with version and tag, as bsd.sites.mk)" "$WORK/drv/net/p1/distinfo" "SHA256 (spagu-drv-1.1.0-v1.1.0_GH0.tar.gz) = $want"
 expectIn "distinfo size" "$WORK/drv/net/p1/distinfo" "SIZE (spagu-drv-1.1.0-v1.1.0_GH0.tar.gz) = $(wc -c < "$WORK/serve/v1.1.0" | tr -d ' ')"
 case $out in *"ports.conf:"*"portsCommit="*) check ok "says what to change in ports.conf" ;; *) check fail "no line: $out" ;; esac
-case $out in *"components.conf: drv v1.1.0 $want"*) check ok "prints the components.conf sum" ;; *) check fail "no sum: $out" ;; esac
+case $out in *"components.conf: driversRef=v1.1.0 driversSha256=$want"*) check ok "prints the components.conf sum" ;; *) check fail "no sum: $out" ;; esac
 run "$S/update-port.sh" -C "$WORK/drv" -p net/p1 $c1 0.2.0
 expectIn "commit with an explicit version" "$mk" "DISTVERSION=	0.2.0"
 expectIn "commit as tag name" "$mk" "GH_TAGNAME=	$c1"

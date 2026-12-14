@@ -69,7 +69,7 @@ expectEq "failing make stops" 1 "$status"
 case $out in *"building net/a-kmod failed"*) check ok "make failure message" ;; *) check fail "message: $out" ;; esac
 run PKG_ARCH=aarch64 MAKE_NOPKG=1
 expectEq "no package stops" 1 "$status"
-sed -i.bak 's|^repoA v1.0.0|repoA v2.0.0|' "$WORK/s/components.conf"
+sed -i.bak 's|^driversRef=.*|driversRef=v2.0.0|' "$WORK/s/components.conf"
 run PKG_ARCH=aarch64
 expectEq "overlay against components.conf" 1 "$status"
 case $out in *"does not match components.conf"*) check ok "mismatch message" ;; *) check fail "message: $out" ;; esac

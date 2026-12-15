@@ -1,6 +1,6 @@
 .\" SPDX-License-Identifier: BSD-2-Clause
 .\" Copyright (c) 2026 The freebsd-rpi authors
-.Dd December 12, 2026
+.Dd December 15, 2026
 .Dt FREEBSD-RPI-CHECK 8
 .Os
 .Sh NAME
@@ -26,9 +26,19 @@ listen, look at the screen, or connect something to the pins.
 .It none
 No driver or no such device.
 Not every board has every function.
+On the Pi 5, CPU frequency, GPIO and UART come from the modules
+.Cm rpifreq ,
+.Cm rp1gpio
+and
+.Cm rp1uart :
+when one is not loaded the row says
+.Dq none
+and names it, so that
+.Xr kldload 8
+shows what is missing.
 .It FAIL
 The function is there and does not work, or it is missing and every board
-has it.
+has it, or its module is loaded and it reads nothing.
 .El
 .Pp
 The last line,
@@ -75,4 +85,5 @@ The Bluetooth hint names it only when it exists.
 .Sh SEE ALSO
 .Xr devinfo 8 ,
 .Xr freebsd-rpi-update 8 ,
+.Xr kldload 8 ,
 .Xr sysctl 8

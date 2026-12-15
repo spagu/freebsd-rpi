@@ -104,7 +104,10 @@ run && check fail "status 1 with a FAIL" || check ok "status 1 with a FAIL"
 expectIn "Pi 5: model from SMBIOS" "$S/out" "Raspberry Pi 5 Model B, FreeBSD"
 line look Wi-Fi "wlan0 not connected"
 line FAIL "SoC temperature" 120.0C
-line FAIL "CPU frequency" "not found"
+line none "CPU frequency" "rpifreq not loaded"
+line none GPIO "rp1gpio not loaded"
+line none UART "rp1uart not loaded"
+line FAIL USB "not found"
 line look Ethernet "ue0, no link"
 line FAIL IPv4 "router does not answer"
 line none IPv6 "no default route"
@@ -157,6 +160,27 @@ run
 line look Wi-Fi "cywfm loaded, no wlan interface"
 line none Bluetooth "ng_h4 not loaded"
 line FAIL "SoC temperature" invalid
+# A Pi 5 module that is loaded must answer: a value is ok, nothing is a FAIL.
+printf '%s\n' cywfm rpifreq rp1gpio rp1uart > "$S/kld"
+printf '%s\n' 'dev.cpu.0.freq_levels: 2400/-1 1500/-1' > "$S/sysctl"
+printf 'pin 00:\t1\n' > "$S/gpio"
+echo '  uart0' > "$S/devinfo"
+run
+line ok "CPU frequency" "2400 1500 MHz"
+line ok GPIO "1 pins"
+line ok UART uart0
+: > "$S/sysctl"; : > "$S/gpio"; : > "$S/devinfo"
+run
+line FAIL "CPU frequency" "rpifreq loaded, no value"
+line FAIL GPIO "rp1gpio loaded, no value"
+line FAIL UART "rp1uart loaded, no value"
+# Other boards have no such modules: missing is a FAIL there.
+printf '%s\n' 'hw.fdt.model: Raspberry Pi 4 Model B' > "$S/sysctl"
+: > "$S/kld"
+run
+line FAIL "CPU frequency" "not found"
+line FAIL GPIO "not found"
+line FAIL UART "not found"
 run extra && st=0 || st=$?
 expectEq "an argument is a usage error" "2 usage: freebsd-rpi-check" "$st $(cat "$S/out")"
 finish
